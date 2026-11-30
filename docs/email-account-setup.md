@@ -2,7 +2,14 @@
 
 New student (regular or irregular), instructor and staff accounts receive a private email link to choose a password. IQAMS stores an undisclosed random password until setup succeeds; administrators never receive a temporary password. Usernames remain the student/employee identifier.
 
-The existing admin reset action now queues a link and immediately replaces the previous password, rotates the remembered-login token, increments the session version and deletes earlier setup/reset tokens. Existing sessions are rejected on their next request. The account must use its email link to regain access. Inactive accounts cannot receive or consume links.
+The administrator action in Manage Students / Instructors / Non-Teaching Staff (row menu, after password confirmation) queues a private single-use link to the account's registered email. The administrator never sees, chooses or retrieves a password or token. The label adapts to the account status:
+
+- **Send Account Invitation / Resend Activation Email** — the account has never chosen a password. Any earlier (including legacy guessable `Role@ID`) password is replaced by an undisclosed random one, the remembered-login token is rotated, the session version is incremented and earlier links are deleted, so old sessions end. The email is the *Activate your account* template.
+- **Send Password Reset Link** — the account is active. The current password keeps working until the holder completes the reset (the *Reset your password* template), so an accidental click cannot lock anyone out. Use *Deactivate Account* to cut off a compromised account immediately.
+
+Links are limited to 3 per account per 15 minutes. Inactive accounts cannot receive or consume links. After any password change the holder receives a *Your password was changed* notice (never containing the password).
+
+The list pages show **Pending Activation**, **Invitation Expired**, **Pending Activation (no link sent)**, **Password Reset Requested** or **Disabled**, plus the latest email status from the sanitized audit trail (*Queued for sending*, *Accepted by mail server*, *Delivery attempt failed, retrying*, *Delivery failed*, …). "Accepted by mail server" does not prove inbox delivery.
 
 ## Link behavior
 

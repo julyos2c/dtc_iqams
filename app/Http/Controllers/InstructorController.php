@@ -31,7 +31,7 @@ class InstructorController extends Controller
         $instructors = (clone $query)
             ->select(['id', 'user_id', 'department_id', 'employee_no', 'name_prefix', 'first_name', 'middle_name', 'last_name', 'professional_credentials', 'created_at'])
             ->with([
-                'user:id,username,name,email,avatar_path,status,must_change_password',
+                'user:id,username,name,email,avatar_path,status,must_change_password,password_changed_at',
                 'department:id,department_code,department_name',
             ])
             ->latest('instructors.created_at')->paginate(10)->withQueryString();
@@ -39,7 +39,9 @@ class InstructorController extends Controller
         $departments = Department::active()->orderBy('department_name')->get(['id', 'department_code', 'department_name']);
 
         $instructorUserIds = (clone $query)->pluck('user_id')->values();
-        return view('instructors.index', compact('instructors', 'departments', 'instructorUserIds'));
+        $accountAccess = app(\App\Services\AccountAccessStatus::class)->forUsers($instructors->getCollection()->pluck('user'));
+
+        return view('instructors.index', compact('instructors', 'departments', 'instructorUserIds', 'accountAccess'));
     }
 
     /**
@@ -64,19 +66,19 @@ class InstructorController extends Controller
         $administrator = $request->user();
 
         try {
-            [$user, $temporaryPassword] = DB::transaction(function () use ($validated, $administrator, $avatarPath) {
-                return app(InstructorRegistration::class)->create($validated, $administrator, $avatarPath);
+            $user = DB::transaction(function () use ($validated, $administrator, $avatarPath, $request) {
+                $user = app(InstructorRegistration::class)->create($validated, $administrator, $avatarPath);
+                app(AuditLogger::class)->record('account.created', $user, ['role' => 'instructor'], $administrator, $request);
+
+                return $user;
             });
         } catch (\Throwable $exception) {
             app(ProfileImageService::class)->delete($avatarPath);
             throw $exception;
         }
 
-        $emailSent = app(\App\Services\AccountCredentialsSender::class)->send($user, $temporaryPassword);
-        app(AuditLogger::class)->record('account.created', $user, ['role' => 'instructor'], $administrator, $request);
-
         return redirect()->route('instructors.index')
-            ->with('success', $emailSent ? 'Account created and credentials email sent.' : 'Account created, but the credentials email could not be sent.')
+            ->with('success', "Account {$user->username} created. An activation email with a private password setup link has been queued for {$user->email}. Check the account's email status for delivery.")
             ->with('keep_create_modal_open', true);
 
     }

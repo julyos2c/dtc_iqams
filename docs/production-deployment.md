@@ -277,6 +277,18 @@ php artisan migrate:status
 php artisan optimize
 ```
 
+**Shared hosting (cPanel/LiteSpeed):** the web server reads `public/storage/...` (profile photos) as a
+different user, so the directories leading to it must be traversable. Keep logs, sessions and cache private:
+
+```bash
+chmod 711 storage storage/app        # traverse only, no listing
+chmod 755 storage/app/public         # photos readable through public/storage
+# storage/logs, storage/framework, storage/app/private stay 700
+```
+
+Without this every `/storage/avatars/...` request returns 404 in production while working locally.
+On MochaHost the Vite build needs `RAYON_NUM_THREADS=1` and Node 22 (`/opt/alt/alt-nodejs22/root/usr/bin`).
+
 Do not run `composer update`, `npm update`, or migrations as part of this
 configuration rollout. Migrations require a separate approved change window.
 

@@ -7,12 +7,12 @@
                     <div class="relative shrink-0">
                         <div class="grid h-[88px] w-[88px] place-items-center overflow-hidden rounded-full border-4 border-white bg-teal-100 text-3xl font-semibold text-teal-900 sm:h-32 sm:w-32 sm:text-5xl">
                             @if ($user->avatar_url)
-                                <img src="{{ $user->avatar_url }}" alt="Current profile photo" class="h-full w-full object-cover">
+                                <img id="profile-avatar-image" src="{{ $user->avatar_url }}" alt="Current profile photo" class="h-full w-full object-cover">
                             @else
                                 {{ strtoupper(substr($user->name, 0, 1)) }}
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('my-profile.update') }}" enctype="multipart/form-data" class="absolute bottom-0 right-0">
+                        <form method="POST" action="{{ route('my-profile.update') }}" enctype="multipart/form-data" class="absolute bottom-0 right-0" data-offline-sync="profile.avatar" data-offline-avatar-path="{{ $user->avatar_path }}" data-offline-preview="#profile-avatar-image" data-offline-message="#profile-offline-messages">
                             @csrf @method('PATCH')
                             <input type="hidden" name="name" value="{{ $user->name }}">
                             <input type="hidden" name="email" value="{{ $user->email }}">
@@ -35,6 +35,7 @@
             </div>
         </section>
         @error('avatar') <p role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</p> @enderror
+        <div id="profile-offline-messages"></div>
         <div class="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-2">
             <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div class="flex items-center gap-4 border-b border-slate-200 pb-5"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800"><x-heroicon-o-academic-cap class="h-6 w-6" /></span><div><h3 class="text-lg font-bold text-slate-900">Employment Information</h3><p class="text-sm text-slate-500">Your current employment details.</p></div></div>

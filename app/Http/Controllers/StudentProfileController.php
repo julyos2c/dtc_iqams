@@ -46,17 +46,13 @@ class StudentProfileController extends Controller
     {
         $student = $this->student($request);
         $user = $request->user();
-        $validated = $request->validate([
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
-            'contact_number' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+() .-]*$/'],
-        ]);
+        // Partial update: only submitted fields change, so a request that omits a
+        // field never erases its stored value.
+        $validated = $request->validate(self::contactRules($user));
+        abort_if($validated === [], 422, 'Submit at least one contact field.');
 
-        $user->email = $validated['email'];
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-        $user->save();
-        $student->update(['contact_number' => $validated['contact_number'] ?? null]);
+        app(\App\Services\ProfileUpdateService::class)->applyStudentContact($user, $student, $validated);
+        app(AuditLogger::class)->record('account.profile_updated', $user, ['fields' => array_keys($validated)], $user, $request);
 
         return back()->with('success', 'Contact information updated successfully.');
     }
@@ -122,9 +118,19 @@ class StudentProfileController extends Controller
             $user,
             $request,
         );
+        app(\App\Services\PasswordChangeNotifier::class)->notify($user);
         $request->session()->regenerate();
 
         return back()->with('success', 'Password changed successfully.');
+    }
+
+    /** Shared by the online form and offline synchronization. */
+    public static function contactRules(User $user): array
+    {
+        return [
+            'email' => ['sometimes', 'required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($user->id)],
+            'contact_number' => ['sometimes', 'nullable', 'string', 'max:30', 'regex:/^[0-9+() .-]*$/'],
+        ];
     }
 
     private function student(Request $request)
