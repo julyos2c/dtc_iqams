@@ -46,8 +46,11 @@ Pending Synchronization, Synchronization Error.
 
 ## Security
 
-- The endpoint is not CSRF-token based: it requires a same-origin JSON request with `X-IQAMS-Sync: 1`
-  and a payload encrypted with the signed-in account's key, which a cross-site request cannot produce.
+- The endpoint keeps Laravel's request-forgery protection, which accepts same-origin browser requests
+  (`Sec-Fetch-Site: same-origin`, sent by pages and the service worker) without a CSRF token. It also
+  requires `X-IQAMS-Sync: 1`, a JSON body and a payload encrypted with the signed-in account's key.
+  Browsers too old to send `Sec-Fetch-Site` (for example Safari before 16.4) receive 419; their changes
+  stay safely pending on the device and the panel asks the user to sign in again.
 - Records are owned by an account. The server refuses records of another account (`409 wrong_user`);
   they stay on the device until their owner signs in. Only the signed-in account's key is kept in the
   browser; logging out removes it and that account's cached pages. No passwords or session credentials

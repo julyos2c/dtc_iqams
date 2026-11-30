@@ -275,10 +275,10 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:instructor'])->pr
 Route::middleware(['auth', 'active'])->prefix('offline-sync')->name('offline-sync.')->controller(\App\Http\Controllers\OfflineSyncController::class)->group(function () {
     Route::get('ping', 'ping')->middleware('throttle:120,1')->name('ping');
     Route::get('key', 'key')->middleware('throttle:30,1')->name('key');
-    // Not CSRF-token based: requires a same-origin JSON request with a custom header and a
-    // payload encrypted with the account's key, which a cross-site request cannot produce.
-    Route::post('transactions', 'store')->middleware(['password.changed', 'throttle:60,1'])
-        ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])->name('transactions.store');
+    // Protected by the web group's request-forgery check (same-origin Sec-Fetch-Site, sent by pages
+    // and the service worker), plus a required X-IQAMS-Sync header, a JSON body and a payload
+    // encrypted with the signed-in account's key. No CSRF token is stored for background sync.
+    Route::post('transactions', 'store')->middleware(['password.changed', 'throttle:60,1'])->name('transactions.store');
     Route::post('transactions/{transaction:uuid}/resolve', 'resolve')->middleware(['password.changed', 'throttle:30,1'])->name('transactions.resolve');
 });
 Route::get('admin/offline-sync', [\App\Http\Controllers\OfflineSyncController::class, 'review'])
