@@ -7,7 +7,8 @@
                         <h2 class="text-lg font-medium text-gray-900">Email Address</h2>
                         <p class="mt-1 text-sm text-gray-600">Update your account email address.</p>
                     </header>
-                    <form method="post" action="{{ route('instructor.settings.email') }}" class="mt-6 space-y-6">
+                    <form method="post" action="{{ route('instructor.settings.email') }}" class="mt-6 space-y-6" data-offline-sync="profile.update" data-offline-fields="email"
+                        data-offline-original='@json(['email' => auth()->user()->email])'>
                         @csrf @method('patch')
                         <div>
                             <x-input-label for="email" :value="__('Email')" />

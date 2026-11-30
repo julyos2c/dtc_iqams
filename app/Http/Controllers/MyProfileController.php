@@ -72,9 +72,11 @@ class MyProfileController extends Controller
             abort(403, 'Students may only update permitted fields through Student Profile.');
         }
 
+        // Partial-safe: fields that are not submitted are left unchanged.
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => [
+                'sometimes',
                 'required',
                 'string',
                 'lowercase',
@@ -97,10 +99,7 @@ class MyProfileController extends Controller
         $passwordChanged = ! empty($validated['password']);
 
         try {
-            $user->fill([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-            ]);
+            $user->fill(array_intersect_key($validated, array_flip(['name', 'email'])));
 
             if ($user->isDirty('email')) {
                 $user->email_verified_at = null;
@@ -139,6 +138,7 @@ class MyProfileController extends Controller
                 $user,
                 $request,
             );
+            app(\App\Services\PasswordChangeNotifier::class)->notify($user);
         }
 
         if (! $passwordChanged) {

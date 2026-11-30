@@ -68,6 +68,7 @@ class PasswordSetupService
                 ])->save();
 
                 app(AuditLogger::class)->record('account.password_changed', $user, ['source' => 'email_link'], $user);
+                app(PasswordChangeNotifier::class)->notify($user);
                 event(new PasswordReset($user));
                 // The broker deletes the token before the enclosing transaction commits.
             });

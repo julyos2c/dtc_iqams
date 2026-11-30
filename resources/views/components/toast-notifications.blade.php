@@ -21,10 +21,6 @@
         $notifications[] = ['type' => 'info', 'title' => 'Information', 'message' => session('info')];
     }
 
-    if (session('generated_password')) {
-        $notifications[] = ['type' => 'info', 'title' => 'Temporary password', 'message' => 'Provide this password to the user: ' . session('generated_password')];
-    }
-
     if (session('status') === 'profile-updated') {
         $notifications[] = ['type' => 'success', 'title' => 'Profile Updated', 'message' => 'Your profile was updated successfully.'];
     }

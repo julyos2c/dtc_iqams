@@ -24,17 +24,20 @@ class InstructorRegistration
         ];
     }
 
-    /** Called inside the account creation transaction. */
-    public function create(array $validated, User $administrator, ?string $avatarPath = null): array
+    /**
+     * Called inside the account creation transaction. The username is the
+     * employee number. The password is undisclosed: the holder chooses it
+     * through the invitation link queued here (dispatched after commit).
+     */
+    public function create(array $validated, User $administrator, ?string $avatarPath = null): User
     {
         $employeeNo = $validated['employee_no'];
-        $temporaryPassword = 'Instructor@'.$employeeNo;
         $user = User::create([
             'username' => $employeeNo,
             'name' => Instructor::formatFullName($validated),
             'email' => $validated['email'],
             'avatar_path' => $avatarPath,
-            'password' => Hash::make($temporaryPassword),
+            'password' => AccountProvisioning::undisclosedPasswordHash(),
             'status' => 'active',
         ]);
 
@@ -57,6 +60,8 @@ class InstructorRegistration
             'qr_code' => null,
         ]);
         app(QrCredentialService::class)->issue($user, $administrator);
-        return [$user, $temporaryPassword];
+        app(AccountInvitationService::class)->queue($user, $administrator);
+
+        return $user;
     }
 }

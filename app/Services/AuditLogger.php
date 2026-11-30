@@ -89,10 +89,13 @@ class AuditLogger
             'auth.login_failed', 'auth.lockout' => ['reason'],
             'auth.login_succeeded' => ['remember'],
             'account.created' => ['role'],
-            'account.profile_updated' => ['profile', 'profile_id'],
+            'account.profile_updated' => ['profile', 'profile_id', 'fields'],
             'account.status_changed' => ['from', 'to', 'record', 'profile_id'],
             'account.password_changed', 'account.password_reset_required' => ['source', 'role'],
-            'account.invitation_queued' => ['delivery', 'expires_in_minutes'],
+            'account.password_link_requested' => ['source', 'role', 'purpose'],
+            'account.invitation_queued' => ['delivery', 'expires_in_minutes', 'purpose'],
+            'offline_sync.applied', 'offline_sync.conflict', 'offline_sync.rejected' => ['transaction', 'type', 'applied_fields', 'conflict_fields'],
+            'offline_sync.resolved' => ['transaction', 'type', 'resolution'],
             'account.password_link_delivery' => ['outcome', 'attempt'],
             'role.assigned' => ['role', 'compatibility_mirror_updated'],
             'qr.issued' => ['status', 'issued_by'],
@@ -130,6 +133,10 @@ class AuditLogger
             'offline_attendance.case_acknowledged' => ['receipts','conflicts','interruptions','obligations',
                 'station_investigated','referred_for_attendance_correction','evidence_unavailable'],
             'offline_attendance.obligation_reconciled' => ['class','event','personnel'],
+            'account.invitation_queued', 'account.password_link_requested' => ['invitation', 'reset'],
+            'offline_sync.applied', 'offline_sync.conflict', 'offline_sync.rejected', 'offline_sync.resolved' => [
+                'profile.update', 'student.contact', 'profile.avatar', 'kept_device_version', 'kept_server_version',
+            ],
             default => [],
         });
         $result = [];
@@ -147,7 +154,10 @@ class AuditLogger
                 $result[$field] = $value;
             } elseif (in_array($field, ['remember', 'compatibility_mirror_updated', 'search_applied','attendance_changed'], true) && is_bool($value)) {
                 $result[$field] = $value;
-            } elseif ($field === 'approval_id' && is_string($value) && \Illuminate\Support\Str::isUuid($value)) {
+            } elseif (in_array($field, ['fields', 'applied_fields', 'conflict_fields'], true) && is_array($value)) {
+                // Field names only, never values.
+                $result[$field] = array_values(array_intersect($value, ['name', 'email', 'contact_number', 'avatar']));
+            } elseif (in_array($field, ['approval_id', 'transaction'], true) && is_string($value) && \Illuminate\Support\Str::isUuid($value)) {
                 $result[$field] = $value;
             } elseif ($field === 'batch_id' && ((is_int($value) && $value > 0) || (is_string($value) && preg_match('/\A[0-9a-f-]{36}\z/i', $value)))) {
                 $result[$field] = $value;

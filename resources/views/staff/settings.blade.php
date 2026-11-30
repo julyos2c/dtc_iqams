@@ -1,7 +1,8 @@
 <x-staff-layout title="Account Settings">
     <div class="mx-auto max-w-[1500px] space-y-5">
         <div><h2 class="text-lg font-bold text-[#10294b]">Account settings</h2><p class="mt-1 text-sm text-slate-500">Update your account information and password.</p></div>
-        <form method="POST" action="{{ route('staff.settings.update') }}" class="space-y-5">
+        <form method="POST" action="{{ route('staff.settings.update') }}" class="space-y-5" data-offline-sync="profile.update" data-offline-fields="name,email"
+            data-offline-original='@json(['name' => $user->name, 'email' => $user->email])'>
             @csrf @method('PATCH')
             <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <div class="p-6 sm:p-8">

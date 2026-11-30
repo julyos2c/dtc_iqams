@@ -59,7 +59,6 @@ class AdminEnrollmentRequestController extends Controller
         foreach ($data['request_ids'] as $id) {
             try {
                 $result = $service->review(EnrollmentRequest::findOrFail($id), $request->user(), $data['decision'], $data['review_notes'] ?? null);
-                unset($result['temporary_password']);
                 $results[] = $result;
             } catch (ValidationException $exception) {
                 $results[] = ['id' => $id, 'status' => 'unchanged', 'message' => collect($exception->errors())->flatten()->implode(' ')];

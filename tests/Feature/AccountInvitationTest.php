@@ -86,109 +86,133 @@ class AccountInvitationTest extends TestCase
         $this->assertSame('Test Student III', $student->user->fresh()->name);
     }
 
-    public function test_student_instructor_and_staff_creation_display_role_based_temporary_passwords_without_setup_links(): void
+    public function test_student_instructor_and_staff_creation_queue_private_activation_links_and_never_disclose_passwords(): void
     {
         Storage::fake('public');
         Queue::fake();
         Notification::fake();
 
         $admin = $this->user('admin');
-        $department = Department::create([
-            'department_code' => 'INV',
-            'department_name' => 'Invitation Department',
-        ]);
-        $course = Course::create([
-            'department_id' => $department->id,
-            'course_code' => 'INV101',
-            'course_name' => 'Invitation Course',
-        ]);
-        $section = Section::create([
-            'course_id' => $course->id,
-            'section_name' => 'A',
-            'school_year' => '2026-2027',
-            'semester' => '1st',
-        ]);
-        $officeUnit = OfficeUnit::create([
-            'code' => 'INV',
-            'name' => 'Invitation Office',
-            'is_active' => true,
-        ]);
+        $department = Department::create(['department_code' => 'INV', 'department_name' => 'Invitation Department']);
+        $course = Course::create(['department_id' => $department->id, 'course_code' => 'INV101', 'course_name' => 'Invitation Course']);
+        $section = Section::create(['course_id' => $course->id, 'section_name' => 'A', 'school_year' => '2026-2027', 'semester' => '1st']);
+        $officeUnit = OfficeUnit::create(['code' => 'INV', 'name' => 'Invitation Office', 'is_active' => true]);
 
         $result = $this->approveStudent($admin, [
             'course_id' => $course->id, 'section_id' => $section->id, 'enrollment_type' => 'regular',
             'student_no' => 'INV-STU-001', 'first_name' => 'Invited', 'last_name' => 'Student',
             'email' => 'invited.student@example.test',
         ]);
-        $this->assertSame('Student@INV-STU-001', $result['temporary_password']);
+        $this->assertArrayNotHasKey('temporary_password', $result);
+        $this->assertTrue($result['invitation_queued']);
+        $this->assertSame('INV-STU-001', $result['username']);
 
         $student = User::where('username', 'INV-STU-001')->firstOrFail();
         $this->assertSame(1, $student->qrCredentials()->where('status', 'active')->count());
-        Notification::assertSentTo($student, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-STU-001' && $notification->temporaryPassword === 'Student@INV-STU-001');
         $this->assertTrue($student->must_change_password);
-        $this->assertTrue(Hash::check('Student@INV-STU-001', $student->password));
+        $this->assertNull($student->password_changed_at);
+        $this->assertFalse(Hash::check('Student@INV-STU-001', $student->password), 'No guessable password may be assigned.');
         $this->assertNull($student->email_verified_at);
-        Queue::assertNotPushed(SendPasswordResetLink::class);
+        Queue::assertPushed(SendPasswordResetLink::class, fn ($job) => $job->userId === $student->id);
+        Notification::assertNothingSentTo($student);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'account.invitation_queued', 'subject_id' => $student->id]);
 
+        foreach ([
+            ['instructors.store', ['department_id' => $department->id, 'employee_no' => 'INV-INS-001', 'first_name' => 'Invited', 'last_name' => 'Instructor', 'email' => 'invited.instructor@example.test', 'avatar' => $this->avatar('instructor.png')], 'instructors.index', 'Instructor@INV-INS-001'],
+            ['non-teaching-staff.store', ['office_unit_id' => $officeUnit->id, 'employee_no' => 'INV-STF-001', 'first_name' => 'Invited', 'last_name' => 'Staff', 'email' => 'invited.staff@example.test', 'avatar' => $this->avatar('staff.png')], 'non-teaching-staff.index', 'Staff@INV-STF-001'],
+        ] as [$route, $payload, $index, $legacyPassword]) {
+            Queue::fake();
+            $response = $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+                ->post(route($route), $payload)
+                ->assertRedirect(route($index))
+                ->assertSessionMissing('generated_password');
+            $this->assertStringContainsString('activation email with a private password setup link has been queued', session('success'));
+
+            $created = User::where('username', $payload['employee_no'])->firstOrFail();
+            $this->assertSame(1, $created->qrCredentials()->where('status', 'active')->count());
+            $this->assertTrue($created->must_change_password);
+            $this->assertFalse(Hash::check($legacyPassword, $created->password), 'No guessable password may be assigned.');
+            $this->assertNull($created->email_verified_at);
+            Queue::assertPushed(SendPasswordResetLink::class, fn ($job) => $job->userId === $created->id);
+
+            $this->actingAs($admin)->get(route($index))->assertOk()
+                ->assertSee('Pending Activation')
+                ->assertSee('Resend Activation Email')
+                ->assertDontSee($legacyPassword);
+            Notification::assertNothingSentTo($created);
+        }
+    }
+
+    public function test_admin_reset_sends_a_link_without_revealing_or_choosing_a_password(): void
+    {
+        Queue::fake();
+        $admin = $this->user('admin');
+        $student = $this->user('student');
         $student->forceFill([
-            'password' => Hash::make('permanent-password'),
+            'password' => Hash::make('Holder-chosen-1'),
             'must_change_password' => false,
+            'password_changed_at' => now()->subDay(),
         ])->saveQuietly();
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin)
             ->withSession(['auth.password_confirmed_at' => time()])
             ->from(route('students.index'))
             ->post(route('users.password.reset', $student))
             ->assertRedirect(route('students.index'))
-            ->assertSessionHas('generated_password', 'Student@INV-STU-001');
+            ->assertSessionMissing('generated_password');
+        $this->assertStringContainsString('password reset link has been queued', session('success'));
+        $this->assertStringNotContainsString('Holder-chosen-1', (string) session('success'));
 
-        $this->assertTrue($student->fresh()->must_change_password);
-        $this->assertTrue(Hash::check('Student@INV-STU-001', $student->fresh()->password));
-        $this->assertFalse(Hash::check('permanent-password', $student->fresh()->password));
-        $this->assertSame(1, $student->fresh()->session_version);
-        Queue::assertNotPushed(SendPasswordResetLink::class);
+        // A reset request alone never changes or reveals the holder's password.
+        $fresh = $student->fresh();
+        $this->assertTrue(Hash::check('Holder-chosen-1', $fresh->password));
+        $this->assertFalse($fresh->must_change_password);
+        $this->assertSame(0, (int) $fresh->session_version);
+        Queue::assertPushed(SendPasswordResetLink::class, fn ($job) => $job->userId === $student->id);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'account.password_link_requested', 'subject_id' => $student->id]);
+        $audit = DB::table('audit_logs')->where('action', 'account.password_link_requested')->where('subject_id', $student->id)->first();
+        $this->assertStringNotContainsString('Holder-chosen-1', (string) $audit->metadata);
+        $this->assertStringNotContainsString('token', strtolower((string) $audit->metadata));
+    }
+
+    public function test_admin_link_closes_a_legacy_guessable_temporary_password(): void
+    {
         Queue::fake();
+        $admin = $this->user('admin');
+        $student = $this->user('student');
+        $student->forceFill([
+            'password' => Hash::make('Student@LEGACY-1'),
+            'must_change_password' => true,
+            'password_changed_at' => null,
+        ])->saveQuietly();
 
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('instructors.store'), [
-                'department_id' => $department->id,
-                'employee_no' => 'INV-INS-001',
-                'first_name' => 'Invited',
-                'last_name' => 'Instructor',
-                'email' => 'invited.instructor@example.test',
-                'avatar' => $this->avatar('instructor.png'),
-            ])
-            ->assertRedirect(route('instructors.index'))
-            ->assertSessionHas('success', 'Account created and credentials email sent.')
-            ->assertSessionMissing('generated_password');
+            ->from(route('students.index'))
+            ->post(route('users.password.reset', $student))
+            ->assertRedirect(route('students.index'));
 
-        $instructor = User::where('username', 'INV-INS-001')->firstOrFail();
-        $this->assertSame(1, $instructor->qrCredentials()->where('status', 'active')->count());
-        Notification::assertSentTo($instructor, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-INS-001' && $notification->temporaryPassword === 'Instructor@INV-INS-001');
-        $this->assertTrue($instructor->must_change_password);
-        $this->assertTrue(Hash::check('Instructor@INV-INS-001', $instructor->password));
-        $this->assertNull($instructor->email_verified_at);
-        Queue::assertNotPushed(SendPasswordResetLink::class);
+        $fresh = $student->fresh();
+        $this->assertFalse(Hash::check('Student@LEGACY-1', $fresh->password));
+        $this->assertTrue($fresh->must_change_password);
+        $this->assertSame(1, (int) $fresh->session_version, 'Sessions opened with the guessable password are revoked.');
+        $this->assertStringContainsString('account activation link has been queued', session('success'));
+        Queue::assertPushed(SendPasswordResetLink::class);
+    }
 
+    public function test_admin_password_links_are_rate_limited_per_account(): void
+    {
+        Queue::fake();
+        $admin = $this->user('admin');
+        $student = $this->user('student');
+
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+                ->post(route('users.password.reset', $student))->assertSessionHas('success');
+        }
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('non-teaching-staff.store'), [
-                'office_unit_id' => $officeUnit->id,
-                'employee_no' => 'INV-STF-001',
-                'first_name' => 'Invited',
-                'last_name' => 'Staff',
-                'email' => 'invited.staff@example.test',
-                'avatar' => $this->avatar('staff.png'),
-            ])
-            ->assertRedirect(route('non-teaching-staff.index'))
-            ->assertSessionHas('success', 'Account created and credentials email sent.')
-            ->assertSessionMissing('generated_password');
-
-        $staff = User::where('username', 'INV-STF-001')->firstOrFail();
-        $this->assertSame(1, $staff->qrCredentials()->where('status', 'active')->count());
-        Notification::assertSentTo($staff, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-STF-001' && $notification->temporaryPassword === 'Staff@INV-STF-001');
-        $this->assertTrue($staff->must_change_password);
-        $this->assertTrue(Hash::check('Staff@INV-STF-001', $staff->password));
-        $this->assertNull($staff->email_verified_at);
-        Queue::assertNotPushed(SendPasswordResetLink::class);
+            ->post(route('users.password.reset', $student))
+            ->assertSessionHas('error');
+        Queue::assertPushed(SendPasswordResetLink::class, 3);
     }
 
     private function user(string $role): User
@@ -199,7 +223,7 @@ class AccountInvitationTest extends TestCase
         ]);
     }
 
-    public function test_instructor_registration_preserves_approved_enrollment_and_displays_temporary_password(): void
+    public function test_instructor_registration_preserves_approved_enrollment_and_queues_activation(): void
     {
         Queue::fake();
         Storage::fake('public');
@@ -217,12 +241,14 @@ class AccountInvitationTest extends TestCase
             'student_no' => 'EMAIL-IRR', 'first_name' => 'Email', 'last_name' => 'Student',
             'email' => 'irregular@example.test', 'avatar' => $this->avatar('irregular.png'),
         ], $schedule);
-        $this->assertSame('Student@EMAIL-IRR', $result['temporary_password']);
+        $this->assertArrayNotHasKey('temporary_password', $result);
+        $this->assertTrue($result['invitation_queued']);
         $user = User::where('username', 'EMAIL-IRR')->firstOrFail();
         $this->assertSame('regular', $user->student->enrollment_type);
         $this->assertSame([$schedule->recurring_schedule_group_id], $user->student->scheduleEnrollments()->pluck('recurring_schedule_group_id')->all());
         $this->assertNull($user->email_verified_at);
-        Queue::assertNotPushed(SendPasswordResetLink::class);
+        $this->assertFalse(Hash::check('Student@EMAIL-IRR', $user->password));
+        Queue::assertPushed(SendPasswordResetLink::class, fn ($job) => $job->userId === $user->id);
     }
 
     public function test_failed_account_creation_does_not_queue_an_invitation(): void

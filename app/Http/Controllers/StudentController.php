@@ -33,7 +33,7 @@ class StudentController extends Controller
         $students = (clone $query)
             ->select(['id', 'user_id', 'course_id', 'section_id', 'enrollment_type', 'student_no', 'first_name', 'last_name', 'middle_name', 'name_suffix', 'status', 'created_at'])
             ->with([
-                'user:id,username,name,email,avatar_path,status,must_change_password',
+                'user:id,username,name,email,avatar_path,status,must_change_password,password_changed_at',
                 'course:id,course_code,course_name',
                 'section:id,section_name,course_id',
                 'scheduleEnrollments:student_id,recurring_schedule_group_id',
@@ -57,8 +57,9 @@ class StudentController extends Controller
             })->values();
 
         $studentUserIds = (clone $query)->pluck('user_id')->values();
+        $accountAccess = app(\App\Services\AccountAccessStatus::class)->forUsers($students->getCollection()->pluck('user'));
 
-        return view('students.index', compact('students', 'courses', 'sections', 'offerings', 'studentUserIds'));
+        return view('students.index', compact('students', 'courses', 'sections', 'offerings', 'studentUserIds', 'accountAccess'));
 
     }
 

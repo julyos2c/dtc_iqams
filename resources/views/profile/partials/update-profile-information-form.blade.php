@@ -13,7 +13,8 @@
         @csrf
     </form>
 
-    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6">
+    <form method="post" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="mt-6 space-y-6" data-offline-sync="profile.update,profile.avatar" data-offline-fields="name,email"
+        data-offline-original='@json(['name' => $user->name, 'email' => $user->email])' data-offline-avatar-path="{{ $user->avatar_path }}">
         @csrf
         @method('patch')
 

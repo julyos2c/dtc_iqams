@@ -46,15 +46,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         ResetPassword::toMailUsing(function (User $user, #[\SensitiveParameter] string $token): MailMessage {
+            // First-time holders receive the activation invitation; everyone else a reset notice.
+            $setup = \App\Services\AccountProvisioning::awaitingFirstPassword($user);
+            $data = [
+                'user' => $user,
+                'url' => route('password.reset', ['token' => $token, 'email' => $user->email]),
+                'expires' => (int) config('auth.passwords.users.expire', 60),
+                'forgotUrl' => route('password.request'),
+            ];
+
             return (new MailMessage)
-                ->subject('IQAMS: Set your password')
-                ->greeting('Hello '.$user->name.',')
-                ->line('An IQAMS account setup or password reset was requested for your account.')
-                ->line('Your username is: '.$user->username)
-                ->action('Set your password', route('password.reset', ['token' => $token, 'email' => $user->email]))
-                ->line('This private link expires in '.config('auth.passwords.users.expire', 60).' minutes and can be used once.')
-                ->line('If it expires, request another link at '.route('password.request').'.')
-                ->line('If you did not expect this email, contact your IQAMS administrator.');
+                ->subject($setup ? 'IQAMS: Activate your account' : 'IQAMS: Reset your password')
+                ->action($setup ? 'Activate my account' : 'Choose a new password', $data['url'])
+                ->markdown($setup ? 'emails.account.setup' : 'emails.account.reset', $data);
         });
 
         $observer = AttendanceSummaryCacheObserver::class;
