@@ -16,14 +16,16 @@ class ReportExportController extends Controller
     public function store(Request $request, DailyPersonnelAttendanceReportFilters $filters): JsonResponse
     {
         [$date, $reportFilters] = $filters->validate($request);
-        $validated = $request->validate(['format' => ['required', 'in:pdf,xlsx']]);
+        $monthly = $request->input('period') === 'monthly';
+        $validated = $request->validate(['format' => ['required', $monthly ? 'in:pdf' : 'in:pdf,xlsx']]);
 
         $export = DB::transaction(function () use ($request, $date, $reportFilters, $validated): ReportExport {
             $export = ReportExport::create([
                 'requested_by' => $request->user()->id,
-                'report_type' => ReportExport::TYPE_DAILY_PERSONNEL,
+                'report_type' => $request->input('period') === 'monthly' ? ReportExport::TYPE_MONTHLY_PERSONNEL : ReportExport::TYPE_DAILY_PERSONNEL,
                 'format' => $validated['format'],
                 'parameters' => [
+                    'period' => $request->input('period', 'daily'),
                     'date' => $date->toDateString(),
                     'filters' => $reportFilters,
                 ],

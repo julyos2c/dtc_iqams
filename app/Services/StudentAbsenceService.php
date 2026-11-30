@@ -25,7 +25,8 @@ class StudentAbsenceService
             ->map(fn (Carbon $date) => strtolower($date->format('l')))
             ->all();
 
-        $occurrences = Schedule::active()->whereIn('day', $candidateDays)->get()
+        $occurrences = Schedule::active()->whereIn('day', $candidateDays)->select('schedules.*')
+            ->selectSub(ScannerDeployment::operationalMigration(), 'operational_migration')->get()
             ->flatMap(function (Schedule $schedule) use ($candidateDates): array {
                 foreach ($candidateDates as $date) {
                     if ($occurrence = $this->occurrences->forDate($schedule, $date)) {
@@ -43,9 +44,14 @@ class StudentAbsenceService
             $event = $this->events->affectingOccurrence($occurrence, $eventContext);
 
             $created += DB::transaction(function () use ($occurrence, $event) {
-                Schedule::whereKey($occurrence->schedule->id)->lockForUpdate()->firstOrFail();
+                // Read the durable tracking marker with the schedule lock, once per occurrence.
+                $lock = Schedule::whereKey($occurrence->schedule->id)->select('id');
+                if ($occurrence->schedule->operational_migration || OperationalAttendance::enabled()) {
+                    $lock->selectSub(DB::table('scanner_history_state')->select('tracking')->where('id', 1), 'offline_history');
+                }
+                $schedule = $lock->lockForUpdate()->firstOrFail();
                 if (app(ClassCancellationService::class)->status($occurrence)) return 0;
-                return $this->writer->forSchedule($occurrence, $event);
+                return $this->writer->forSchedule($occurrence, $event, OperationalAttendance::enabled() || (bool) $schedule->offline_history);
             }, 3);
         }
 

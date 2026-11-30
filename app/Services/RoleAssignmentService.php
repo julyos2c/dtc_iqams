@@ -22,20 +22,14 @@ class RoleAssignmentService
             throw ValidationException::withMessages(['role' => 'You cannot change your own role.']);
         }
 
-        DB::transaction(function () use ($user, $roleName, $actor) {
+        DB::transaction(function () use ($user, $roleName) {
             $lockedUser = app(AdminAccountProtectionService::class)->assertCanChangeRole($user, $roleName);
 
-            if ($lockedUser->primaryRoleName() !== $roleName) {
-                $count = $lockedUser->qrCredentials()->where('status', 'active')->update([
-                    'status' => 'revoked', 'revoked_by' => $actor?->id, 'revoked_at' => now(),
-                ]);
-                foreach (['student', 'instructor', 'nonTeachingStaff'] as $relation) {
-                    $lockedUser->{$relation}()->update(['qr_code' => null]);
-                }
-                app(AuditLogger::class)->record('qr.revoked', $lockedUser, ['count' => $count, 'reason' => 'role_change'], $actor);
-            }
-
             $role = Role::findByName($roleName, 'web');
+            if (($lockedUser->role_id !== null && (int) $lockedUser->role_id !== (int) $role->id)
+                || $lockedUser->roles->contains(fn ($assigned) => ! $assigned->is($role))) {
+                throw ValidationException::withMessages(['role' => 'An existing account role cannot be changed.']);
+            }
             $lockedUser->syncRoles([$role]);
             $lockedUser->forceFill(['role_id' => $role->id])->saveQuietly();
         });

@@ -1,6 +1,7 @@
 
 
 import Alpine from 'alpinejs';
+import { startLiveNotifications } from './live-notifications';
 import { userManagementSearch } from './user-management-search';
 
 Alpine.data('userManagementSearch', userManagementSearch);
@@ -756,35 +757,25 @@ Alpine.data('attendanceOverview', (series) => ({
     series: series || {},
     period: 'semester',
     active: null,
+    width: 760,
+    observer: null,
     init() {
         this.$nextTick(() => {
-            const svg = this.$root.querySelector('svg[viewBox="0 0 760 300"]');
-            if (!svg) return;
-            this.renderChart(svg);
-            this.$watch('period', () => this.renderChart(svg));
-
-            const chartWrapper = svg.parentElement;
-            const chartFrame = chartWrapper.parentElement;
-            chartWrapper.classList.remove('overflow-x-auto');
-            chartWrapper.classList.add('chart-wrapper');
-            chartWrapper.style.width = '100%';
-            chartWrapper.style.maxWidth = '100%';
-            chartWrapper.style.height = '300px';
-            chartWrapper.style.overflow = 'hidden';
-            svg.style.width = '100%';
-            svg.style.height = '100%';
-            svg.style.minWidth = '0';
-            chartFrame.classList.add('attendance-chart-container', 'relative', 'w-full', 'max-w-full');
-            chartFrame.style.height = '300px';
-            chartFrame.style.overflow = 'hidden';
-            const summary = chartFrame.nextElementSibling;
-            if (summary) {
-                summary.classList.add('attendance-summary');
-                summary.style.position = 'relative';
-                summary.style.marginTop = '20px';
-                summary.style.width = 'auto';
-            }
+            const svg = this.$refs.chart;
+            const redraw = () => {
+                const width = svg.clientWidth;
+                if (!width) return;
+                this.width = width;
+                this.renderChart(svg);
+            };
+            this.observer = new ResizeObserver(redraw);
+            this.observer.observe(svg);
+            this.$watch('period', () => this.$nextTick(redraw));
+            redraw();
         });
+    },
+    destroy() {
+        this.observer?.disconnect();
     },
     renderChart(svg) {
         const grid = svg.querySelector('[data-chart-grid]');
@@ -797,7 +788,7 @@ Alpine.data('attendanceOverview', (series) => ({
         pointsGroup.replaceChildren();
         [100, 75, 50, 25, 0].forEach((value) => {
             const guide = document.createElementNS(ns, 'line');
-            guide.setAttribute('x1', '58'); guide.setAttribute('x2', '730');
+            guide.setAttribute('x1', '58'); guide.setAttribute('x2', this.width - 30);
             guide.setAttribute('y1', this.y(value)); guide.setAttribute('y2', this.y(value));
             guide.setAttribute('stroke', '#e8eef2');
             const label = document.createElementNS(ns, 'text');
@@ -828,7 +819,10 @@ Alpine.data('attendanceOverview', (series) => ({
             label.setAttribute('x', this.x(index)); label.setAttribute('y', '265');
             label.setAttribute('text-anchor', 'middle'); label.setAttribute('fill', '#334a68');
             label.setAttribute('font-size', '12'); label.textContent = point.label;
-            group.append(circle, value, label);
+            const spacing = (this.width - 88) / Math.max(1, this.points.length - 1);
+            const stride = Math.max(1, Math.ceil(60 / Math.max(1, spacing)));
+            group.append(circle);
+            if (index % stride === 0) group.append(value, label);
             pointsGroup.append(group);
         });
     },
@@ -839,7 +833,7 @@ Alpine.data('attendanceOverview', (series) => ({
     get scheduled() { return this.points.reduce((sum, point) => sum + Number(point.scheduled), 0); },
     get periodRate() { return this.scheduled ? this.format(this.attended / this.scheduled * 100) : '—'; },
     x(index) {
-        return this.points.length > 1 ? 58 + (index * 672 / (this.points.length - 1)) : 394;
+        return this.points.length > 1 ? 58 + (index * (this.width - 88) / (this.points.length - 1)) : (this.width + 28) / 2;
     },
     y(value) {
         return 24 + ((100 - Number(value || 0)) * 210 / 100);
@@ -980,6 +974,7 @@ Alpine.data('classAttendanceBrowser', () => ({
 }));
 
 Alpine.start();
+startLiveNotifications();
 
 // Show shared sidebar scrollbars briefly while the user scrolls.
 document.querySelectorAll('.app-sidebar-nav, .app-main-scroll').forEach((scrollArea) => {
@@ -996,38 +991,44 @@ document.querySelectorAll('.app-sidebar-nav, .app-main-scroll').forEach((scrollA
 
 // Native page navigation rebuilds the sidebar, so keep the user's menu position
 // when moving between pages instead of sending them back to the first item.
-const sidebarScrollKey = 'iqams.sidebar.scrollTop';
-const sidebarNav = document.querySelector('[data-sidebar-nav].app-sidebar-nav');
+document.querySelectorAll('[data-sidebar-nav].app-sidebar-nav').forEach((nav) => {
+    const scrollKey = 'iqams.sidebar.scrollTop.' + nav.getAttribute('aria-label');
+    let visible = false;
 
-const focusActiveSidebarLink = (nav) => {
-    const activeLink = nav?.querySelector('a[aria-current="page"]');
-    if (!nav || !activeLink) return;
-
-    const linkTop = activeLink.offsetTop;
-    const linkBottom = linkTop + activeLink.offsetHeight;
-    const visibleTop = nav.scrollTop;
-    const visibleBottom = visibleTop + nav.clientHeight;
-
-    if (linkTop < visibleTop || linkBottom > visibleBottom) {
-        nav.scrollTop = Math.max(0, linkTop - ((nav.clientHeight - activeLink.offsetHeight) / 2));
-    }
-};
-
-if (sidebarNav) {
-    try {
-        const savedScrollTop = Number(sessionStorage.getItem(sidebarScrollKey));
-        if (Number.isFinite(savedScrollTop) && savedScrollTop > 0) {
-            sidebarNav.scrollTop = savedScrollTop;
+    const observer = new ResizeObserver(() => {
+        if (!nav.clientHeight) {
+            visible = false;
+            return;
         }
-        window.requestAnimationFrame(() => focusActiveSidebarLink(sidebarNav));
+        if (visible) return;
+        visible = true;
 
-        window.addEventListener('pagehide', () => {
-            sessionStorage.setItem(sidebarScrollKey, String(sidebarNav.scrollTop));
-        });
-    } catch {
-        // Storage may be unavailable in privacy-restricted browser contexts.
-    }
-}
+        try {
+            nav.scrollTop = Number(sessionStorage.getItem(scrollKey)) || 0;
+        } catch {
+            // The active item can still be revealed when storage is unavailable.
+        }
+
+        const active = nav.querySelector('a[aria-current="page"]');
+        if (!active) return;
+        const menu = nav.getBoundingClientRect();
+        const link = active.getBoundingClientRect();
+        if (link.top < menu.top) nav.scrollTop += link.top - menu.top;
+        else if (link.bottom > menu.bottom) nav.scrollTop += link.bottom - menu.bottom;
+    });
+    observer.observe(nav);
+
+    const savePosition = () => {
+        if (!nav.clientHeight) return;
+        try {
+            sessionStorage.setItem(scrollKey, String(nav.scrollTop));
+        } catch {
+            // Storage is optional.
+        }
+    };
+    nav.addEventListener('scroll', savePosition, { passive: true });
+    window.addEventListener('pagehide', savePosition);
+});
 
 /**
  * Delayed, non-blocking feedback for native document navigation.
@@ -1074,7 +1075,7 @@ const pageLoader = (() => {
         resetTimer = window.setTimeout(() => {
             stop();
             window.dispatchEvent(new Event('iqams:navigation-cancelled'));
-        }, 3000);
+        }, 60000);
     };
 
     const stop = () => {
@@ -1101,7 +1102,6 @@ const requiresPasswordConfirmation = (form) => {
         || /^\/roles\/users\/[^/]+$/.test(action)
         || /^\/users\/[^/]+\/(status|password\/reset)$/.test(action)
         || /^\/school-events\/[^/]+\/(publish|cancel)$/.test(action)
-        || action === '/scanner-security/qr/batch'
         || /^\/scanner-security\/(terminals|flags)\/[^/]+$/.test(action)
         || /^\/scanner-security\/users\/[^/]+\/qr\/regenerate$/.test(action);
 };

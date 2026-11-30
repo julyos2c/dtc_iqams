@@ -18,7 +18,7 @@ class StaffProfilePageTest extends TestCase
         $this->actingAs($staff)
             ->get(route('staff.profile.edit'))
             ->assertOk()
-            ->assertViewIs('my-profile.edit')
+            ->assertViewIs('staff.profile')
             ->assertSee('Staff Portal')
             ->assertSee(route('staff.profile.update'), false)
             ->assertSee(route('staff.leave-requests.index'), false);

@@ -2,7 +2,7 @@
     @php($selectedMonth = \Carbon\Carbon::create($year, $month, 1)->format('F Y'))
     <div class="mx-auto max-w-[1500px] space-y-5">
         <div class="flex flex-wrap items-end justify-between gap-3">
-            <div><h2 class="text-lg font-bold text-[#10294b]">Monthly attendance summary</h2><p class="mt-1 text-sm text-slate-500">Review your attendance and working hours for the selected month.</p></div>
+            <div><h2 class="text-lg font-bold text-[#10294b]">Monthly Attendance Summary</h2><p class="mt-1 text-sm text-slate-500">Review your attendance and working hours for the selected month.</p></div>
             <a href="{{ route('staff.attendance.issues') }}" class="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"><x-heroicon-o-exclamation-triangle class="h-4 w-4" /> View attendance issues</a>
         </div>
 

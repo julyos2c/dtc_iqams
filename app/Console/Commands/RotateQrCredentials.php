@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\QrCredentialService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Hash;
 
 class RotateQrCredentials extends Command
 {
@@ -12,6 +13,8 @@ class RotateQrCredentials extends Command
                             {--all : Rotate credentials for all active student, instructor, and staff accounts}
                             {--role= : Rotate credentials for one active portal role}
                             {--user= : Rotate credentials for one user ID}
+                            {--admin= : Username of the authorizing administrator}
+                            {--reason= : Replacement reason}
                             {--dry-run : Report eligible accounts without changing credentials}';
 
     protected $description = 'Rotate active QR credentials without displaying their values';
@@ -74,10 +77,22 @@ class RotateQrCredentials extends Command
             return self::SUCCESS;
         }
 
+        $reason = $this->option('reason');
+        if (!$this->option('admin') || !in_array($reason, QrCredentialService::REASONS, true)) {
+            $this->error('Supply --admin and --reason. Allowed reasons: '.implode(', ', QrCredentialService::REASONS));
+            return self::INVALID;
+        }
+        $administrator = User::where('username', $this->option('admin'))->first();
+        if (!$administrator || !$administrator->isAccountActive() || !$administrator->isAdmin()
+            || !Hash::check((string) $this->secret('Administrator password', false), $administrator->password)) {
+            $this->error('Administrator authorization failed.');
+            return self::FAILURE;
+        }
+
         $rotated = 0;
-        $query->chunkById(100, function ($users) use ($credentials, &$rotated) {
+        $query->chunkById(100, function ($users) use ($credentials, $administrator, $reason, &$rotated) {
             foreach ($users as $user) {
-                $credentials->regenerate($user);
+                $credentials->regenerate($user, $administrator, $reason);
                 $rotated++;
             }
         });

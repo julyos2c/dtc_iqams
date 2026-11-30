@@ -2,26 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\IssueMissingQrCredentials;
 use App\Models\AttendanceScanAudit;
-use App\Models\AuditLog;
-use App\Models\Course;
-use App\Models\Department;
-use App\Models\OfficeUnit;
 use App\Models\ScannerTerminal;
-use App\Models\Section;
 use App\Models\SecurityFlag;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\QrCredentialService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Bus;
-use Illuminate\Validation\Rule;
 
 class ScannerSecurityController extends Controller
 {
     public function index()
     {
+        $flags = SecurityFlag::query()
+            ->with([
+                'user:id,name',
+                'scannerTerminal:id,name',
+            ])
+            ->latest('detected_at')
+            ->paginate(20, ['*'], 'flags');
+        if (request()->header('X-IQAMS-Fragment') === 'flags') {
+            return response()->view('scanner-security.flags', compact('flags'))->header('Cache-Control', 'private, no-store');
+        }
         $terminals = ScannerTerminal::latest()->get(['id', 'name', 'location', 'is_active', 'last_used_at']);
         $audits = AttendanceScanAudit::query()
             ->with([
@@ -31,26 +33,7 @@ class ScannerSecurityController extends Controller
             ])
             ->latest()
             ->paginate(20, ['*'], 'audits');
-        $flags = SecurityFlag::query()
-            ->with([
-                'user:id,name',
-                'scannerTerminal:id,name',
-            ])
-            ->latest('detected_at')
-            ->paginate(20, ['*'], 'flags');
-        $qrBatches = AuditLog::query()
-            ->with('actor')
-            ->whereIn('action', ['qr.batch_queued', 'qr.batch_completed'])
-            ->latest('created_at')
-            ->limit(20)
-            ->get();
-
-        $departments = Department::active()->orderBy('department_name')->get(['id', 'department_code', 'department_name']);
-        $officeUnits = OfficeUnit::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']);
-        $courses = Course::active()->orderBy('course_code')->get(['id', 'course_code', 'course_name']);
-        $sections = Section::active()->orderBy('section_name')->get(['id', 'section_name']);
-
-        return view('scanner-security.index', compact('terminals', 'audits', 'flags', 'qrBatches', 'departments', 'officeUnits', 'courses', 'sections'));
+        return view('scanner-security.index', compact('terminals', 'audits', 'flags'));
     }
 
     public function users(Request $request)
@@ -74,29 +57,6 @@ class ScannerSecurityController extends Controller
         ])]);
     }
 
-    public function queueQrBatch(Request $request)
-    {
-        $filters = $request->validate([
-            'role' => ['nullable', Rule::in(['student', 'instructor', 'staff'])],
-            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
-            'office_unit_id' => ['nullable', 'integer', 'exists:office_units,id'],
-            'course_id' => ['nullable', 'integer', 'exists:courses,id'],
-            'section_id' => ['nullable', 'integer', 'exists:sections,id'],
-        ]);
-
-        $batch = Bus::batch([new IssueMissingQrCredentials($filters, $request->user()->id)])
-            ->name('IQAMS missing QR credential issuance')
-            ->allowFailures()
-            ->dispatch();
-
-        app(AuditLogger::class)->record('qr.batch_queued', null, [
-            'batch_id' => $batch->id,
-            'filters' => $filters,
-        ], $request->user(), $request);
-
-        return back()->with('success', 'QR issuance batch queued. Existing active credentials will be skipped.');
-    }
-
     public function storeTerminal(Request $request)
     {
         $terminal = ScannerTerminal::create($request->validate(['name' => ['required', 'string', 'max:100'], 'location' => ['required', 'string', 'max:255']]));
@@ -116,7 +76,8 @@ class ScannerSecurityController extends Controller
     public function regenerate(User $user, Request $request, QrCredentialService $credentials)
     {
         abort_unless($user->hasAnyRole(['student', 'instructor', 'staff']), 422);
-        $credentials->regenerate($user, $request->user());
+        $data = $request->validate(['reason' => ['required', \Illuminate\Validation\Rule::in(QrCredentialService::REASONS)]]);
+        $credentials->regenerate($user, $request->user(), $data['reason'], $request);
 
         return back()->with('success', "A replacement QR credential was issued for {$user->name}.");
     }

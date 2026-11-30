@@ -1,0 +1,38 @@
+{
+    "audit": [
+        {
+            "action": "attendance.corrected",
+            "metadata": {
+                "operation": "updated",
+                "before": {
+                    "scanner_location": "Original lab",
+                    "scan_time": "2026-08-10 08:05:00",
+                    "record_state": "canonical"
+                },
+                "after": {
+                    "scanner_location": "Corrected lab",
+                    "scan_time": "2026-08-10 08:18:00",
+                    "record_state": "canonical"
+                }
+            }
+        },
+        {
+            "action": "record.voided",
+            "metadata": {
+                "record": "attendance_log",
+                "before": {
+                    "scanner_location": "Corrected lab",
+                    "scan_time": "2026-08-10 08:18:00",
+                    "record_state": "canonical"
+                },
+                "after": {
+                    "scanner_location": "Corrected lab",
+                    "scan_time": "2026-08-10 08:18:00",
+                    "record_state": "voided"
+                }
+            }
+        }
+    ],
+    "retained_state": "voided",
+    "original_scan_count": 1
+}

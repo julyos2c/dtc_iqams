@@ -7,7 +7,6 @@
             ['Year Level', $student->year_level ? 'Year '.$student->year_level : 'Not assigned', 'square-3-stack-3d'],
             ['Section', $student->section?->section_name ?? 'Not assigned', 'user-group'],
             ['Department', $department, 'building-library'],
-            ['Enrollment Type', $student->enrollment_type ? ucfirst($student->enrollment_type) : 'Not assigned', 'clipboard-document-list'],
         ];
     @endphp
     <div x-data="studentProfileQr" data-qr-url="{{ route('student.profile.qr') }}" data-student-number="{{ $student->student_no }}" class="space-y-4 sm:space-y-6">

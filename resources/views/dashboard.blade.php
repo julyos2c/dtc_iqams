@@ -1,4 +1,13 @@
 <x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-wrap items-center justify-between gap-x-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Attendance Dashboard</h1>
+                <p class="text-sm text-slate-500">Live college-wide attendance monitoring and analytics</p>
+            </div>
+            <span class="text-sm font-semibold text-slate-800" x-data x-text="$store.dashboardClock?.date"></span>
+        </div>
+    </x-slot>
     <div class="min-h-full bg-slate-50 pb-6" x-data="{
         data: {{ Illuminate\Support\Js::from($dashboardData) }},
         endpoint: {{ Illuminate\Support\Js::from(route('admin.dashboard.delta')) }},
@@ -11,7 +20,6 @@
         timer: null,
         analyticsTimer: null,
         clockTimer: null,
-        clockDate: '',
         dailyHover: null,
         weeklyHover: null,
         init() {
@@ -29,7 +37,7 @@
         },
         tick() {
             const now = new Date();
-            this.clockDate = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            Alpine.store('dashboardClock', { date: now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) });
             const localDate = now.toLocaleDateString('en-CA');
             if (this.data.date && this.data.date !== localDate) {
                 window.location.reload();
@@ -49,7 +57,7 @@
                     this.cursor = fresh.cursor;
                     return;
                 }
-                const scansById = new Map(this.data.scans.map(scan => [scan.id, scan]));
+                const scansById = fresh.replace_scans ? new Map() : new Map(this.data.scans.map(scan => [scan.id, scan]));
                 fresh.scans.forEach(scan => scansById.set(scan.id, scan));
                 this.data = {
                     ...this.data,
@@ -94,24 +102,6 @@
         max(items) { return Math.max(1, ...items.map(item => item.value)); },
         points(items) { const max = this.max(items); const width = 560; const height = 120; return items.map((item, index) => `${items.length === 1 ? 0 : index * width / (items.length - 1)},${height - (item.value / max * 105)}`).join(' '); }
     }">
-        <header class="sticky top-0 z-30 h-20 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-            <div class="mx-auto flex h-full max-w-none items-center px-4 py-2 sm:px-6 lg:px-8">
-                <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-                    <div class="min-w-0 flex-1">
-                        {{-- <p class="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600">IQAMS Control Center</p> --}}
-                        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 lg:text-[32px] lg:leading-tight">Attendance Dashboard</h1>
-                        <p class="mt-1 text-sm text-slate-500">Live college-wide attendance monitoring and analytics</p>
-                    </div>
-                    <div class="flex shrink-0 items-center gap-3 lg:absolute lg:right-8">
-                        <x-leave-notification-bell />
-                        <div
-                            class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-right shadow-sm">
-                            <p class="text-sm font-semibold text-slate-800" x-text="clockDate"></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </header>
 
         <div class="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
             <div class="mb-5 flex min-h-8 items-center justify-between gap-4 border-b border-slate-200/80 pb-3">

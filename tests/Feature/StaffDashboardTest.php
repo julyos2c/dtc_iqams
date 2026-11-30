@@ -51,13 +51,17 @@ class StaffDashboardTest extends TestCase
             ->assertSee('Afternoon In')
             ->assertSee('Final Out')
             ->assertSee('data-staff-progress-bar', false)
-            ->assertSee('Staff ID: STF001')
-            ->assertSee('Office/Unit: Registrar')
+            ->assertSee(route('staff.profile.edit'), false)
             ->assertDontSee('data-qr-value=', false)
-            ->assertSee('data-id-card-url=', false)
-            ->assertSee('id="staff-qr"', false)
             ->assertDontSee('View my QR code')
             ->assertDontSee('My Teaching Schedule');
+
+        $this->get(route('staff.profile.edit'))->assertOk()
+            ->assertSeeText('Employee ID')->assertSeeText('STF001')
+            ->assertSeeText('Office / unit')->assertSeeText('Registrar')
+            ->assertSee('data-qr-url="'.route('id-card.show').'"', false)
+            ->assertSee('aria-label="Staff attendance QR code"', false)
+            ->assertDontSee('data-qr-value=', false);
     }
 
     public function test_staff_account_without_a_staff_profile_is_rejected(): void

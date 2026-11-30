@@ -35,7 +35,7 @@ const loadImage = (source) => new Promise((resolve, reject) => {
 const fitText = (context, text, maxWidth, startingSize, weight = 700, minimumSize = 14) => {
     let size = startingSize;
     do {
-        context.font = `${weight} ${size}px Arial, sans-serif`;
+        context.font = `${weight} ${size}px Poppins, sans-serif`;
         size -= 2;
     } while (size > minimumSize && context.measureText(text).width > maxWidth);
 };
@@ -81,10 +81,10 @@ window.downloadIqamsIdCard = async (endpoint) => {
 
     if (logo) context.drawImage(logo, 50, 42, 58, 58);
     context.fillStyle = '#10294b';
-    context.font = '800 34px Arial, sans-serif';
+    context.font = '800 34px Poppins, sans-serif';
     context.fillText('IQAMS', 124, 76);
     context.fillStyle = '#64748b';
-    context.font = '500 16px Arial, sans-serif';
+    context.font = '500 16px Poppins, sans-serif';
     context.fillText('QR ATTENDANCE IDENTIFICATION', 124, 98);
 
     context.save();
@@ -112,7 +112,7 @@ window.downloadIqamsIdCard = async (endpoint) => {
     fitText(context, data.name, 322, 34, 800, 20);
     context.fillText(data.name, 310, 188);
     context.fillStyle = '#2563eb';
-    context.font = '700 20px Arial, sans-serif';
+    context.font = '700 20px Poppins, sans-serif';
     context.fillText(data.role, 310, 220);
 
     const details = [
@@ -125,7 +125,7 @@ window.downloadIqamsIdCard = async (endpoint) => {
     details.forEach(([label, value], index) => {
         const y = 265 + index * 64;
         context.fillStyle = '#64748b';
-        context.font = '600 15px Arial, sans-serif';
+        context.font = '600 15px Poppins, sans-serif';
         context.fillText(label.toUpperCase(), 310, y);
         context.fillStyle = '#0f172a';
         fitText(context, String(value), 300, 23, 700);
@@ -149,18 +149,18 @@ window.downloadIqamsIdCard = async (endpoint) => {
     context.drawImage(qrCanvas, 690, 132, 252, 252);
     context.imageSmoothingEnabled = true;
     context.fillStyle = '#10294b';
-    context.font = '700 17px Arial, sans-serif';
+    context.font = '700 17px Poppins, sans-serif';
     context.textAlign = 'center';
     context.fillText('SCAN FOR ATTENDANCE', 816, 422);
     context.fillStyle = '#64748b';
-    context.font = '500 14px Arial, sans-serif';
+    context.font = '500 14px Poppins, sans-serif';
     context.fillText(data.identifier, 816, 451);
     context.textAlign = 'left';
 
     context.fillStyle = '#10294b';
     drawRoundedRect(context, 676, 526, 280, 60, 16);
     context.fillStyle = '#ffffff';
-    context.font = '600 14px Arial, sans-serif';
+    context.font = '600 14px Poppins, sans-serif';
     context.textAlign = 'center';
     context.fillText('Official IQAMS Identification Card', 816, 563);
 
@@ -195,7 +195,7 @@ const qrDataUrl = async (value) => {
 };
 
 const printStyles = `<style>
-@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,sans-serif;color:#10294b;background:#fff}.card{position:relative;width:54mm;height:85.6mm;border:1px solid #dce4ef;border-radius:4mm;overflow:hidden;text-align:center;break-inside:avoid;page-break-after:always;display:flex;flex-direction:column;align-items:center;padding:5mm 3mm 3mm}.card:before{content:"";position:absolute;top:0;left:0;right:0;height:1.4mm;background:#10294b}.brand{display:flex;align-items:center;justify-content:center;gap:1.5mm;font-weight:800;font-size:3.4mm;letter-spacing:.7mm}.brand-mark{display:grid;place-items:center;width:6mm;height:6mm;border-radius:1.7mm;background:#10294b;color:white;font-size:2.8mm;letter-spacing:0}.role{margin:1.4mm 0 0;color:#60789a;font-weight:700;font-size:2.2mm;letter-spacing:.45mm;text-transform:uppercase}.avatar{width:16mm;height:16mm;flex:none;object-fit:cover;border-radius:50%;border:1mm solid white;outline:1px solid #dce4ef;background:#dbeafe;margin:3mm 0 2mm}.identity{width:100%;min-width:0;height:17mm;flex:none;overflow:hidden}.identity h1{font-size:3.2mm;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.identity p{font-size:2.35mm;line-height:1.25;margin:1mm 0 0;color:#526a89;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.identity .identifier{font-weight:700;color:#405979}.details{font-size:2mm!important}.qr{flex:none;margin-top:auto;border:1px solid #dce4ef;border-radius:2mm;padding:1mm;background:#fff}.qr img{display:block;width:25mm;height:25mm}.scan{font-size:2mm;font-weight:800;letter-spacing:.35mm;margin:1.5mm 0 0;white-space:nowrap;flex:none}@media screen{body{padding:12px;background:#f2f5fa}.card{margin:0 auto 12px;background:white;box-shadow:0 8px 24px rgba(15,23,42,.12)}}@media print{.card{margin:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Poppins,sans-serif;color:#10294b;background:#fff}.card{position:relative;width:54mm;height:85.6mm;border:1px solid #dce4ef;border-radius:4mm;overflow:hidden;text-align:center;break-inside:avoid;page-break-after:always;display:flex;flex-direction:column;align-items:center;padding:5mm 3mm 3mm}.card:before{content:"";position:absolute;top:0;left:0;right:0;height:1.4mm;background:#10294b}.brand{display:flex;align-items:center;justify-content:center;gap:1.5mm;font-weight:800;font-size:3.4mm;letter-spacing:.7mm}.brand-mark{display:grid;place-items:center;width:6mm;height:6mm;border-radius:1.7mm;background:#10294b;color:white;font-size:2.8mm;letter-spacing:0}.role{margin:1.4mm 0 0;color:#60789a;font-weight:700;font-size:2.2mm;letter-spacing:.45mm;text-transform:uppercase}.avatar{width:16mm;height:16mm;flex:none;object-fit:cover;border-radius:50%;border:1mm solid white;outline:1px solid #dce4ef;background:#dbeafe;margin:3mm 0 2mm}.identity{width:100%;min-width:0;height:17mm;flex:none;overflow:hidden}.identity h1{font-size:3.2mm;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.identity p{font-size:2.35mm;line-height:1.25;margin:1mm 0 0;color:#526a89;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.identity .identifier{font-weight:700;color:#405979}.details{font-size:2mm!important}.qr{flex:none;margin-top:auto;border:1px solid #dce4ef;border-radius:2mm;padding:1mm;background:#fff}.qr img{display:block;width:25mm;height:25mm}.scan{font-size:2mm;font-weight:800;letter-spacing:.35mm;margin:1.5mm 0 0;white-space:nowrap;flex:none}@media screen{body{padding:12px;background:#f2f5fa}.card{margin:0 auto 12px;background:white;box-shadow:0 8px 24px rgba(15,23,42,.12)}}@media print{.card{margin:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>`;
 
 const printCard = (data, qrImage) => {
@@ -208,7 +208,7 @@ const printCard = (data, qrImage) => {
 const openPrintWindow = (cards) => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) throw new Error('Please allow pop-ups to print ID cards.');
-    printWindow.document.write(`<html><head><meta charset="utf-8"><title>IQAMS ID Cards</title>${printStyles}</head><body>${cards.join('')}</body></html>`);
+    printWindow.document.write(`<html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/poppins/fonts.css"><title>IQAMS ID Cards</title>${printStyles}</head><body>${cards.join('')}</body></html>`);
     printWindow.document.close();
     printWindow.focus();
     printWindow.onload = () => { printWindow.print(); printWindow.close(); };
@@ -237,7 +237,7 @@ window.printIqamsIdCards = async (endpoints) => {
     try {
         const data = await Promise.all(endpoints.map(fetchIdCard));
         const cards = await Promise.all(data.map(async (card) => printCard(card, await qrDataUrl(card.qr_code))));
-        printWindow.document.write(`<html><head><meta charset="utf-8"><title>IQAMS ID Cards</title>${printStyles}</head><body>${cards.join('')}</body></html>`);
+        printWindow.document.write(`<html><head><meta charset="utf-8"><link rel="stylesheet" href="/fonts/poppins/fonts.css"><title>IQAMS ID Cards</title>${printStyles}</head><body>${cards.join('')}</body></html>`);
         printWindow.document.close();
         printWindow.focus();
         printWindow.onload = () => { printWindow.print(); printWindow.close(); };

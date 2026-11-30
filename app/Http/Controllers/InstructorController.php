@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Instructor;
 use App\Models\User;
+use App\Services\InstructorRegistration;
 use App\Services\AdminAccountProtectionService;
 use App\Services\AuditLogger;
 use App\Services\QrCredentialService;
@@ -54,17 +55,7 @@ class InstructorController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'department_id' => ['required', Rule::exists('departments', 'id')->whereNull('archived_at')],
-            'employee_no' => 'required|string|max:50|unique:instructors,employee_no|unique:users,username',
-            'name_prefix' => 'nullable|string|max:50',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'professional_credentials' => 'nullable|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        ]);
+        $validated = $request->validate(InstructorRegistration::rules());
 
         $avatarPath = $request->hasFile('avatar')
             ? app(ProfileImageService::class)->store($request->file('avatar'))
@@ -74,37 +65,7 @@ class InstructorController extends Controller
 
         try {
             [$user, $temporaryPassword] = DB::transaction(function () use ($validated, $administrator, $avatarPath) {
-                $employeeNo = $validated['employee_no'];
-                $temporaryPassword = 'Instructor@'.$employeeNo;
-                $user = User::create([
-                    'username' => $employeeNo,
-                    'name' => Instructor::formatFullName($validated),
-                    'email' => $validated['email'],
-                    'avatar_path' => $avatarPath,
-                    'password' => Hash::make($temporaryPassword),
-                    'status' => 'active',
-                ]);
-
-                $user->forceFill([
-                    'must_change_password' => true,
-                    'password_changed_at' => null,
-                    'email_verified_at' => null,
-                ])->saveQuietly();
-                app(RoleAssignmentService::class)->assign($user, 'instructor', $administrator);
-
-                Instructor::create([
-                    'user_id' => $user->id,
-                    'department_id' => $validated['department_id'],
-                    'employee_no' => $employeeNo,
-                    'name_prefix' => $validated['name_prefix'] ?? null,
-                    'first_name' => $validated['first_name'],
-                    'middle_name' => $validated['middle_name'] ?? null,
-                    'last_name' => $validated['last_name'],
-                    'professional_credentials' => $validated['professional_credentials'] ?? null,
-                    'qr_code' => null,
-                ]);
-                app(QrCredentialService::class)->issue($user, $administrator);
-                return [$user, $temporaryPassword];
+                return app(InstructorRegistration::class)->create($validated, $administrator, $avatarPath);
             });
         } catch (\Throwable $exception) {
             app(ProfileImageService::class)->delete($avatarPath);
@@ -115,9 +76,8 @@ class InstructorController extends Controller
         app(AuditLogger::class)->record('account.created', $user, ['role' => 'instructor'], $administrator, $request);
 
         return redirect()->route('instructors.index')
-            ->with('success', $emailSent ? 'Account created and credentials email sent.' : 'Account created, but the credentials email could not be sent. Provide the temporary password privately.')
-            ->with('keep_create_modal_open', true)
-            ->with('generated_password', $temporaryPassword);
+            ->with('success', $emailSent ? 'Account created and credentials email sent.' : 'Account created, but the credentials email could not be sent.')
+            ->with('keep_create_modal_open', true);
 
     }
 

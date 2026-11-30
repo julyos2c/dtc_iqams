@@ -11,7 +11,7 @@ const assets = new Map([
     ['../favicon.svg', 'image/svg+xml'],
 ].map(([path, type]) => [new URL(path, scope).href, type]));
 const shell = new URL('../scanner-preview/shell.html', scope).href;
-const cacheName = 'iqams-scanner-preview-v3:' + scope;
+const cacheName = 'iqams-scanner-preview-v5:' + scope;
 
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
@@ -28,6 +28,8 @@ self.addEventListener('install', event => {
 });
 self.addEventListener('activate', event => event.waitUntil((async () => {
     await caches.delete('iqams-scanner-preview-v2:' + scope);
+    await caches.delete('iqams-scanner-preview-v3:' + scope);
+    await caches.delete('iqams-scanner-preview-v4:' + scope);
     await self.clients.claim();
 })()));
 self.addEventListener('fetch', event => {

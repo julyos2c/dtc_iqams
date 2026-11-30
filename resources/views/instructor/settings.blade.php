@@ -23,6 +23,7 @@
                     @include('profile.partials.update-password-form')
                 </div>
             </div>
+            <x-notification-preferences />
         </div>
     </div>
 </x-instructor-layout>

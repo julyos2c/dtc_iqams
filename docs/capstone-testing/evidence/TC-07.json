@@ -1,0 +1,18 @@
+{
+    "audit": [
+        {
+            "action": "attendance.corrected",
+            "metadata": {
+                "operation": "updated"
+            }
+        },
+        {
+            "action": "record.voided",
+            "metadata": {
+                "record": "attendance_log"
+            }
+        }
+    ],
+    "retained_state": "voided",
+    "original_scan_count": 1
+}

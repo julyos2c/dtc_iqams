@@ -58,6 +58,28 @@ export function pendingBatch(db, limit = 25, device = null, operator = null) {
     });
 }
 
+export function queueReport(db, device, operator) {
+    return transaction(db, ['events'], 'readonly', (tx, done) => {
+        const index = tx.objectStore('events').index('rehearsal');
+        const range = IDBKeyRange.bound([device, operator, 'pending', 0], [device, operator, 'pending', Number.MAX_SAFE_INTEGER]);
+        const total = index.count(range);
+        const first = index.openCursor(range);
+        first.onsuccess = () => done({ pending: total.result, oldest_pending_at: first.result?.value.captured_at ?? null });
+    });
+}
+
+export function validateReceipts(reply, mode, session, batch) {
+    const valid = reply?.mode === mode && reply.session_id === session && Array.isArray(reply.receipts)
+        && reply.receipts.length === batch.length && reply.receipts.every((r, index) => {
+            if (!r || r.index !== index || r.event_uuid !== batch[index].event_uuid || typeof r.receipt_id !== 'string') return false;
+            if (/^conflict-[1-9]\d*$/.test(r.receipt_id)) return r.status === 'rejected';
+            return mode === 'operational'
+                ? /^attendance-[1-9]\d*$/.test(r.receipt_id) && ['confirmed','duplicate','review_required','rejected'].includes(r.status)
+                : /^receipt-[1-9]\d*$/.test(r.receipt_id) && ['synchronized','review_required','rejected'].includes(r.status);
+        }) && new Set(reply.receipts.map(r => r.receipt_id)).size === batch.length;
+    if (!valid) throw new Error('Invalid or incomplete acknowledgment.');
+}
+
 export function capture(db, event) {
     return transaction(db, ['metadata', 'events'], 'readwrite', (tx, done) => {
         const meta = tx.objectStore('metadata');

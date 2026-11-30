@@ -49,14 +49,15 @@ class QrManagementController extends Controller
 
     public function revoke(Request $request, User $user, QrCredentialService $service)
     {
-        $data = $request->validate(['reason' => ['required', Rule::in(['Lost ID', 'Stolen ID', 'Damaged ID', 'Suspected Compromise', 'Other'])]]);
+        $data = $request->validate(['reason' => ['required', Rule::in(QrCredentialService::REASONS)]]);
         $service->revoke($user, $request->user(), $data['reason']);
         return response()->json(['message' => 'QR code revoked successfully.']);
     }
 
     public function reissue(Request $request, User $user, QrCredentialService $service)
     {
-        $service->regenerate($user, $request->user());
+        $data = $request->validate(['reason' => ['required', Rule::in(QrCredentialService::REASONS)]]);
+        $service->regenerate($user, $request->user(), $data['reason'], $request);
         return response()->json(['message' => 'QR code reissued successfully.']);
     }
 }

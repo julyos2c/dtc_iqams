@@ -20,9 +20,10 @@ class DailyPersonnelAttendanceExportService
         $options->set('isRemoteEnabled', false);
 
         $pdf = new Dompdf($options);
-        $pdf->loadHtml(view('reports.daily-personnel.pdf', $report)->render());
-        // Long bond paper in landscape: 13 x 8.5 inches (936 x 612 points).
-        $pdf->setPaper([0, 0, 936, 612]);
+        $monthly = array_key_exists('sheets', $report);
+        $template = $monthly ? 'monthly-pdf' : 'pdf';
+        $pdf->loadHtml(view('reports.daily-personnel.'.$template, $report)->render());
+        $pdf->setPaper('a4');
         $pdf->render();
 
         return $pdf->output();

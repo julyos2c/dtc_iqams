@@ -16,7 +16,7 @@
             @forelse($studentWarnings as $warning)
                 <article class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div class="min-w-0"><p class="font-semibold text-slate-900">{{ $warning['student_name'] }} <span class="font-normal text-slate-500">· {{ $warning['student_no'] }}</span></p><p class="mt-1 text-sm text-slate-500">{{ $warning['subject_code'] }} · {{ $warning['subject_name'] }} · {{ $warning['section_name'] }}</p><p class="mt-2 text-xs text-slate-500">Review the class attendance history for the affected dates.</p></div>
-                    <span class="inline-flex self-start whitespace-nowrap rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 sm:self-center">{{ $warning['absence_count'] }} absences · At risk</span>
+                    <span class="inline-flex self-start whitespace-nowrap rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 sm:self-center">{{ $warning['absence_count'] }} absences · {{ $warning['status'] }}</span>
                 </article>
             @empty
                 <div class="px-5 py-8 text-center sm:px-6"><span class="mx-auto grid h-10 w-10 place-items-center rounded-full bg-emerald-50 text-emerald-600"><x-heroicon-o-check-circle class="h-5 w-5" /></span><p class="mt-3 text-sm font-semibold text-slate-700">No student dropout-risk warnings.</p><p class="mt-1 text-sm text-slate-500">No students have reached the absence warning threshold.</p></div>

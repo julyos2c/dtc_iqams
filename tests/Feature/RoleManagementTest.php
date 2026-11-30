@@ -29,18 +29,22 @@ class RoleManagementTest extends TestCase
         $this->assertCount(1, $user->fresh()->roles);
     }
 
-    public function test_assignment_service_dual_writes_role_and_rejects_self_assignment(): void
+    public function test_roles_are_read_only_even_for_administrators(): void
     {
         $admin = $this->user('admin');
-        $user = $this->user('student');
-
-        app(RoleAssignmentService::class)->assign($user, 'staff', $admin);
-
-        $this->assertTrue($user->fresh()->hasRole('staff'));
-        $this->assertSame(Role::findByName('staff', 'web')->id, $user->fresh()->role_id);
+        $student = $this->user('student');
+        $this->actingAs($admin)->get(route('roles.index'))->assertOk()->assertDontSee('<select name="role"', false);
+        $this->patch("/roles/users/{$student->id}", ['role' => 'instructor'])->assertNotFound();
 
         $this->expectException(ValidationException::class);
-        app(RoleAssignmentService::class)->assign($admin, 'staff', $admin);
+        app(RoleAssignmentService::class)->assign($student, 'instructor', $admin);
+    }
+    public function test_old_administrators_tab_redirects_to_teaching_personnel(): void
+    {
+        $this->actingAs($this->user('admin'))
+            ->get(route('roles.index', ['group' => 'admin']))
+            ->assertRedirect(route('roles.index'));
+        $this->get(route('roles.index'))->assertOk()->assertViewHas('group', 'instructor');
     }
 
     public function test_final_active_admin_cannot_be_reassigned(): void

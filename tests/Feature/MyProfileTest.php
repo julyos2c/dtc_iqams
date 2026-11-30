@@ -24,7 +24,7 @@ class MyProfileTest extends TestCase
             if ($roleName === 'student') {
                 $response->assertRedirect(route('student.profile'));
             } else {
-                $response->assertOk()->assertViewIs($roleName === 'instructor' ? 'instructor.profile' : 'my-profile.edit');
+                $response->assertOk()->assertViewIs("{$roleName}.profile");
             }
         }
 

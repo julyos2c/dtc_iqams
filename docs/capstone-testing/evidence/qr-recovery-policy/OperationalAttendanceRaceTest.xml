@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\OperationalAttendanceRaceTest" file="C:\Users\Admin\dtc_iqams\tests\Integration\OperationalAttendanceRaceTest.php" tests="1" assertions="12" errors="0" failures="0" skipped="0" time="4.200675">
+    <testcase name="test_sync_and_absence_workers_converge_on_one_original_time_record" file="C:\Users\Admin\dtc_iqams\tests\Integration\OperationalAttendanceRaceTest.php" line="19" class="Tests\Integration\OperationalAttendanceRaceTest" classname="Tests.Integration.OperationalAttendanceRaceTest" assertions="12" time="4.200675"/>
+  </testsuite>
+</testsuites>

@@ -176,6 +176,34 @@ class InstructorEnrollmentWorkflowTest extends TestCase
         $this->assertNotNull($notification->fresh()->read_at);
     }
 
+    public function test_muting_grouped_approvals_preserves_read_history_until_enabled_again(): void
+    {
+        $this->enable();
+        $enrollments = app(InstructorEnrollmentService::class);
+        $this->actingAs($this->teacher);
+        foreach ([false, true, false, true] as $index => $enabled) {
+            $this->patch(route('notification-preferences'), ['preferences' => ['enrollment_approval_update' => $enabled]])
+                ->assertSessionHasNoErrors();
+            $entry = $enrollments->addEntry($this->list, $this->teacher, null, $this->details('PREF-00'.$index));
+            $request = $enrollments->submit($this->list, $this->teacher, [[
+                'group_id' => $this->meetings[0]->recurring_schedule_group_id,
+                'entry_ids' => [$entry->id], 'confirmed' => true,
+            ]])->requests()->sole();
+            app(EnrollmentReviewService::class)->review($request, $this->admin, 'approved', null);
+            $this->assertSame('approved', $request->fresh()->status);
+            if ($index === 0) {
+                $this->assertSame(0, $this->teacher->notifications()->count());
+                continue;
+            }
+            $item = $this->teacher->notifications()->sole();
+            $this->assertSame($index === 3 ? 2 : 1, $item->data['approved_count']);
+            $this->assertSame($index === 2, $item->read_at !== null);
+            if ($index === 1) {
+                $item->markAsRead();
+            }
+        }
+    }
+
     public function test_one_list_can_submit_independent_rosters_without_duplicate_identity(): void
     {
         $this->enable();
@@ -193,6 +221,8 @@ class InstructorEnrollmentWorkflowTest extends TestCase
         }
         $this->assertDatabaseCount('students', 2);
         $this->assertDatabaseCount('qr_credentials', 2);
+        $hashes = Student::all()->map(fn ($student) => $student->user->qrCredentials()->where('status', 'active')->sole()->code_hash);
+        $this->assertCount(2, $hashes->unique());
         $this->assertDatabaseCount('student_schedule_enrollments', 5);
     }
 
@@ -536,19 +566,40 @@ class InstructorEnrollmentWorkflowTest extends TestCase
     {
         $this->enable();
         $group = $this->meetings[0]->recurring_schedule_group_id;
-        $this->actingAs($this->teacher)->post(route('instructor.subjects.students.store', $group), $this->details())->assertRedirect(route('instructor.subjects.show', $group))->assertSessionHasNoErrors();
+        $this->actingAs($this->teacher)->get(route('instructor.subjects.show', $group))
+            ->assertOk()->assertSee('name="student_no"', false)->assertDontSee('name="enrollment_type"', false);
+        $this->post(route('instructor.subjects.students.store', $group), $this->details() + ['enrollment_type' => 'irregular'])
+            ->assertRedirect(route('instructor.subjects.show', $group))->assertSessionHasNoErrors();
         $entry = ClassList::where('recurring_schedule_group_id', $group)->firstOrFail()->entries()->firstOrFail();
+        $this->assertArrayNotHasKey('enrollment_type', $entry->registration->details);
         $this->assertDatabaseCount('students', 0);
         $this->assertDatabaseCount('enrollment_requests', 0);
         $this->get(route('instructor.subjects.show', $group))->assertOk()->assertSee('Submit for Approval');
         $this->post(route('instructor.subjects.submit', $group), ['entry_ids' => [$entry->id], 'confirmed' => 1])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame($group, EnrollmentRequest::first()->recurring_schedule_group_id);
         $this->get(route('instructor.subjects.show', $group))->assertOk()->assertViewHas('rows', fn ($rows) => $rows->get('NEW-001')['status'] === 'pending');
-        app(EnrollmentReviewService::class)->review(EnrollmentRequest::first(), $this->admin, 'approved', null);
+        $this->assertDatabaseCount('qr_credentials', 0);
+        $this->actingAs($this->admin)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->post(route('admin.enrollment-requests.review'), ['request_ids' => [EnrollmentRequest::sole()->id], 'decision' => 'approved'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('active', Student::sole()->user->qrCredentials()->sole()->status);
+        $this->actingAs($this->teacher);
         $this->get(route('instructor.subjects.show', $group))->assertOk()->assertViewHas('rows', fn ($rows) => $rows->get('NEW-001')['status'] === 'approved');
         $this->assertDatabaseCount('students', 1);
         $this->assertDatabaseCount('qr_credentials', 1);
         $this->assertFalse(app(StudentScheduleEligibility::class)->isEligibleForSchedule(Student::first(), $this->meetings[1]));
+        $student = Student::sole();
+        $update = $this->details() + ['status' => 'active', 'enrollment_type' => 'irregular'];
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp])->put(route('students.update', $student), $update)->assertForbidden();
+        $this->assertSame('regular', $student->fresh()->enrollment_type);
+        $this->actingAs($this->admin)->get(route('students.index'))->assertOk()->assertSee('name="enrollment_type"', false);
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp])->put(route('students.update', $student), $update)
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('irregular', $student->fresh()->enrollment_type);
+        $this->actingAs($this->teacher)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->put(route('students.update', $student), array_merge($update, ['enrollment_type' => 'regular']))->assertForbidden();
+        $this->assertSame('irregular', $student->fresh()->enrollment_type);
+        $this->assertSame([$group], $student->scheduleEnrollments()->pluck('recurring_schedule_group_id')->all());
     }
 
     public function test_copy_previews_only_selected_students_and_requires_separate_submission(): void

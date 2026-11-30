@@ -7,7 +7,9 @@ use App\Models\LeaveRequest;
 use App\Models\ScannerTerminal;
 use App\Models\SchoolEvent;
 use App\Models\User;
+use App\Services\AdminDashboardData;
 use App\Services\ClassCancellationService;
+use App\Services\InstructorStudentAbsenceWarningService;
 use App\Services\PersonnelAttendanceSummary;
 use App\Services\QrAttendanceService;
 use App\Services\QrCredentialService;
@@ -151,7 +153,7 @@ class OperationalAttendanceTest extends TestCase
             'enrollment' => DB::table('student_schedule_enrollments')->insert(['student_id' => $user->student->id, 'recurring_schedule_group_id' => $group ?? (string) Str::uuid()]),
             'schedule' => $schedule->update(['start_time' => '09:30']),
             'account' => $user->update(['status' => 'inactive']),
-            'credential' => app(QrCredentialService::class)->regenerate($user, $user),
+            'credential' => app(QrCredentialService::class)->regenerate($user, $this->createUser(['role_id' => \App\Models\Role::firstOrCreate(['role_name' => 'admin'])->id]), 'Lost ID'),
             'config' => config(['attendance.present_grace_minutes' => 25]),
         };
         $this->assertSame('review_required', $this->upload($this->event('2026-08-10 08:05', $qr))[0]['status']);
@@ -170,6 +172,23 @@ class OperationalAttendanceTest extends TestCase
         $log->update(['record_origin' => 'admin', 'status' => 'excused']);
         $this->assertSame('review_required', $this->upload($this->event('2026-08-11 00:11', 'STU-001', 2))[0]['status']);
         $this->assertSame('excused', $log->fresh()->status);
+    }
+
+    public function test_after_midnight_scan_preserves_previous_evening_void(): void
+    {
+        [, $schedule] = $this->studentWithSchedule();
+        $schedule->update(['start_time' => '22:00', 'end_time' => '01:00']);
+        $this->start('2026-08-10 21:00');
+        Carbon::setTestNow('2026-08-11 00:50');
+        $this->assertSame('confirmed', $this->upload($this->event('2026-08-10 22:05'))[0]['status']);
+        $log = AttendanceLog::sole();
+        $log->update(['record_state' => 'voided']);
+        $event = $this->event('2026-08-11 00:10', 'STU-001', 2);
+        $decision = $this->upload($event)[0];
+        $this->assertSame('review_required', $decision['status']);
+        $this->assertSame('manual_record_conflict', $decision['reason']);
+        $this->assertSame($decision, $this->upload($event)[0]);
+        $this->assertSame('voided', AttendanceLog::sole()->record_state);
     }
 
     public function test_gap_heartbeat_and_partial_batch_cannot_release_held_absences(): void
@@ -253,6 +272,38 @@ class OperationalAttendanceTest extends TestCase
         $this->assertSame('later_personnel_scan', $this->upload($this->event('2026-08-10 13:00', 'EMP-1', 4))[0]['reason']);
     }
 
+    public function test_overnight_event_void_remains_protected_after_midnight(): void
+    {
+        $this->studentWithSchedule();
+        SchoolEvent::create(['title' => 'Overnight assembly', 'status' => 'published', 'target_scope' => 'school',
+            'attendance_mode' => 'event_attendance', 'starts_at' => '2026-08-10 22:00', 'ends_at' => '2026-08-11 01:00']);
+        $this->start('2026-08-10 21:00');
+        Carbon::setTestNow('2026-08-11 00:50');
+        $this->assertSame('confirmed', $this->upload($this->event('2026-08-10 22:05'))[0]['status']);
+        AttendanceLog::sole()->update(['record_state' => 'voided']);
+        $decision = $this->upload($this->event('2026-08-11 00:10', 'STU-001', 2))[0];
+        $this->assertSame('manual_record_conflict', $decision['reason']);
+        $this->assertSame('review_required', $decision['status']);
+        $this->assertSame('voided', AttendanceLog::sole()->record_state);
+    }
+
+    public function test_disputed_capture_time_is_reviewed_without_reconciling_absence(): void
+    {
+        $this->studentWithSchedule();
+        app(StudentAbsenceService::class)->markDue(Carbon::parse('2026-08-10 08:30'));
+        $absence = AttendanceLog::sole();
+        $this->start();
+        Carbon::setTestNow('2026-08-10 09:30');
+        $event = $this->event('2026-08-10 08:05');
+        $event['elapsed_ms'] = 0;
+        $decision = $this->upload($event)[0];
+        $this->assertSame('review_required', $decision['status']);
+        $this->assertSame('clock_discrepancy', $decision['reason']);
+        $this->assertSame($decision, $this->upload($event)[0]);
+        $this->assertSame($absence->getRawOriginal(), AttendanceLog::sole()->getRawOriginal());
+        $this->assertFalse($this->checkpoint(1));
+    }
+
     public function test_school_event_precedence_and_absence_finalization(): void
     {
         $this->studentWithSchedule();
@@ -292,6 +343,33 @@ class OperationalAttendanceTest extends TestCase
         app(ScannerCoverage::class)->reconcile();
         $this->assertSame(5, $summaries->forStudent($student)['absent']);
         $this->assertCount(1, $warnings->forStudent($student));
+    }
+
+    public function test_delayed_scan_reconciles_dashboard_and_instructor_risk_at_threshold(): void
+    {
+        [$user, $schedule] = $this->studentWithSchedule();
+        foreach (['07-13', '07-20', '07-27', '08-03', '08-10'] as $day) {
+            app(StudentAbsenceService::class)->markDue(Carbon::parse("2026-$day 08:30"));
+        }
+        $warnings = app(InstructorStudentAbsenceWarningService::class);
+        $this->assertCount(1, $warnings->forInstructor($schedule->instructor));
+        $this->start();
+        Carbon::setTestNow('2026-08-10 09:30');
+        $dashboard = app(AdminDashboardData::class);
+        $this->assertCount(0, $warnings->forInstructor($schedule->instructor));
+        $this->assertSame(0, $dashboard->analytics()['stats']['absent']);
+        $scan = $this->event('2026-08-10 08:05');
+        $receipt = $this->upload($scan)[0];
+        $this->assertSame('confirmed', $receipt['status']);
+        $this->assertSame($receipt, $this->upload($scan)[0]);
+        Carbon::setTestNow('2026-08-10 10:05');
+        $this->assertTrue($this->checkpoint(1));
+        app(ScannerCoverage::class)->reconcile();
+        $this->assertSame(1, $dashboard->analytics()['stats']['students']);
+        $this->assertCount(0, $warnings->forInstructor($schedule->instructor));
+        $this->assertCount(0, app(StudentAbsenceWarningService::class)->forStudent($user->student));
+        $this->assertSame(4, app(StudentAttendanceSummary::class)->forStudent($user->student)['absent']);
+        $this->assertEquals(0, app(StudentAbsenceReport::class)->summary(['from' => '2026-08-10'])->affected);
     }
 
     public static function cancellationDecisions(): array

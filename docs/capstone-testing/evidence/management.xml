@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneManagementTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" tests="6" assertions="99" errors="0" failures="2" skipped="0" time="13.390946">
+    <testcase name="test_tc01_login_destination_and_inactive_message" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="21" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="23" time="11.590746"/>
+    <testcase name="test_tc05_duplicate_assignment_and_rejected_scan_audits" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="37" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="6" time="0.066488"/>
+    <testcase name="test_tc09_instructor_excel_format" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="59" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="3" time="0.424761">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">CapstoneManagementTest::test_tc09_instructor_excel_format&#13;
+Header [content-type] was found, but value [application/pdf] does not match [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet].
+Failed asserting that two strings are equal.
+--- Expected
++++ Actual
+@@ @@
+-'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
++'application/pdf'
+&#13;
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:378
+C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php:67</failure>
+    </testcase>
+    <testcase name="test_tc13_academic_crud_and_history" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="70" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="52" time="0.142034"/>
+    <testcase name="test_tc16_instructor_views_review" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="103" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="5" time="1.118040">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">CapstoneManagementTest::test_tc16_instructor_views_review&#13;
+Failed asserting that '&lt;!DOCTYPE html&gt;\n
+&lt;html lang="en"&gt;\n
+&lt;head&gt;\n
+    &lt;meta charset="utf-8"&gt;\n
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;\n
+    &lt;meta name="csrf-token" content="[REDACTED-SYNTHETIC-TOKEN]"&gt;\n
+\n
+    &lt;title&gt;Leave Requests - IQAMS&lt;/title&gt;\n
+    &lt;link rel="icon" href="http://127.0.0.1:8000/favicon.svg" type="image/svg+xml"&gt;\n
+\n
+    &lt;!-- Fonts --&gt;\n
+    &lt;link rel="stylesheet" href="http://127.0.0.1:8000/fonts/poppins/fonts.css"&gt;\n
+\n
+    &lt;link rel="preload" as="style" href="http://127.0.0.1:8000/build/assets/app-DtJeeNDD.css" /&gt;&lt;link rel="modulepreload" as="script" href="http://127.0.0.1:8000/build/assets/app-CEF4u6er.js" /&gt;&lt;link rel="stylesheet" href="http://127.0.0.1:8000/build/assets/app-DtJeeNDD.css" /&gt;&lt;script type="module" src="http://127.0.0.1:8000/build/assets/app-CEF4u6er.js"&gt;&lt;/script&gt;&lt;/head&gt;\n
+&lt;body class="bg-[#f5f7fb] font-sans text-slate-800 antialiased" x-on:keydown.escape.window="sidebarOpen=false;userMenuOpen=false" x-data="{ sidebarOpen: false, userMenuOpen: false }"&gt;\n
+    &lt;div\n
+    x-data="toastNotifications(JSON.parse('[{\u0022type\u0022:\u0022success\u0022,\u0022title\u0022:\u0022Success\u0022,\u0022message\u0022:\u0022Leave request submitted for review.\u0022}]'))"\n
+    data-toast-notifications="[{&amp;quot;type&amp;quot;:&amp;quot;success&amp;quot;,&amp;quot;title&amp;quot;:&amp;quot;Success&amp;quot;,&amp;quot;message&amp;quot;:&amp;quot;Leave request submitted for review.&amp;quot;}]"\n
+    @toast.window="add($event.detail)"\n
+    class="pointer-events-none fixed right-3 top-3 z-[150] flex w-[calc(100%-1.5rem)] max-w-sm flex-col gap-3 sm:right-5 sm:top-5"\n
+    role="region"\n
+    aria-label="Notifications"\n
+&gt;\n
+    &lt;template x-for="toast in toasts" :key="toast.id"&gt;\n
+        &lt;div\n
+            x-show="toast.visible"\n
+            x-transition:enter="transition ease-out duration-300"\n
+            x-transition:enter-start="opacity-0 translate-x-6"\n
+            x-transition:enter-end="opacity-100 translate-x-0"\n
+            x-transition:leave="transition ease-in duration-250"\n
+            x-transition:leave-start="opacity-100 translate-x-0"\n
+            x-transition:leave-end="opacity-0 translate-x-6"\n
+            class="pointer-events-auto flex items-start gap-3 rounded-xl border bg-white px-4 py-3.5 shadow-lg shadow-slate-900/10"\n
+            :class="{\n
+                'border-emerald-200': toast.type === 'success',\n
+                'border-red-200':     toast.type === 'error',\n
+                'border-amber-200':   toast.type === 'warning',\n
+                'border-sky-200':     toast.type === 'info',\n
+            }"\n
+            role="status"\n
+            aria-live="polite"\n
+        &gt;\n
+            &lt;span\n
+                class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full"\n
+                :class="{\n
+                    'bg-emerald-100 text-emerald-700': toast.type === 'success',\n
+                    'bg-red-100 text-red-700':         toast.type === 'error',\n
+                    'bg-amber-100 text-amber-700':     toast.type === 'warning',\n
+                    'bg-sky-100 text-sky-700':         toast.type === 'info',\n
+                }"\n
+                aria-hidden="true"\n
+            &gt;\n
+                \n
+                &lt;svg x-show="toast.type === 'success'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /&gt;&lt;/svg&gt;\n
+                &lt;svg x-show="toast.type === 'error'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /&gt;&lt;/svg&gt;\n
+                &lt;svg x-show="toast.type === 'warning'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /&gt;&lt;/svg&gt;\n
+                &lt;svg x-show="toast.type === 'info'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /&gt;&lt;/svg&gt;\n
+            &lt;/span&gt;\n
+            &lt;span class="min-w-0"&gt;\n
+                &lt;span class="block text-sm font-semibold text-slate-900" x-text="toast.title"&gt;&lt;/span&gt;\n
+                &lt;span class="mt-0.5 block break-words text-sm leading-5 text-slate-600" x-text="toast.message"&gt;&lt;/span&gt;\n
+            &lt;/span&gt;\n
+        &lt;/div&gt;\n
+    &lt;/template&gt;\n
+&lt;/div&gt;\n
+&lt;div class="min-h-screen lg:flex lg:pl-[218px]"&gt;\n
+    &lt;div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"&gt;&lt;/div&gt;\n
+    &lt;aside :class="sidebarOpen?'translate-x-0':'-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:translate-x-0"&gt;\n
+        &lt;div class="flex h-[92px] items-center gap-3 px-5"&gt;\n
+            &lt;div class="grid h-11 w-11 place-items-center rounded-full border-2 border-sky-300 bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/40"&gt;I&lt;/div&gt;\n
+            &lt;div&gt;&lt;p class="text-[26px] font-extrabold leading-none tracking-tight"&gt;IQAMS&lt;/p&gt;&lt;p class="mt-1 text-xs font-medium text-blue-100"&gt;Instructor Portal&lt;/p&gt;&lt;/div&gt;\n
+            &lt;button @click="sidebarOpen=false" class="ml-auto text-2xl lg:hidden" aria-label="Close navigation"&gt;&amp;times;&lt;/button&gt;\n
+        &lt;/div&gt;\n
+        &lt;nav data-sidebar-nav class="app-sidebar-nav flex-1 space-y-2 overflow-y-auto px-3 py-3" aria-label="Instructor navigation"&gt;\n
+                            &lt;section aria-labelledby="instructor-nav-0"&gt;\n
+                    &lt;h2 id="instructor-nav-0" class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-blue-200"&gt;Overview&lt;/h2&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/dashboard" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5a2 2 0 012-2h3a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9 0a2 2 0 012-2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3a2 2 0 01-2-2V5zM4 16a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3zm9 1a2 2 0 012-2h3a2 2 0 012 2v2a2 2 0 01-2 2h-3a2 2 0 01-2-2v-2z"/&gt;&lt;/svg&gt;Dashboard\n
+                        &lt;/a&gt;\n
+                                    &lt;/section&gt;\n
+                            &lt;section aria-labelledby="instructor-nav-1"&gt;\n
+                    &lt;h2 id="instructor-nav-1" class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-blue-200"&gt;Teaching&lt;/h2&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/schedule" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3M5 11h14M5 5h14v16H5z"/&gt;&lt;/svg&gt;My Teaching Schedule\n
+                        &lt;/a&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/excuses" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z"/&gt;&lt;/svg&gt;Student Excuse Requests\n
+                        &lt;/a&gt;\n
+                                    &lt;/section&gt;\n
+                            &lt;section aria-labelledby="instructor-nav-2"&gt;\n
+                    &lt;h2 id="instructor-nav-2" class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-blue-200"&gt;Personal attendance&lt;/h2&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/attendance" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5-4v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2m4-1h4a1 1 0 011 1v2H9V4a1 1 0 011-1h2z"/&gt;&lt;/svg&gt;My Attendance\n
+                        &lt;/a&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/summary" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19h16M7 16V9m5 7V5m5 11v-4"/&gt;&lt;/svg&gt;Monthly Summary\n
+                        &lt;/a&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/instructor/issues" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition text-blue-50/90 hover:bg-white/10"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.3 3.6L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z"/&gt;&lt;/svg&gt;Attendance Issues\n
+                        &lt;/a&gt;\n
+                                            &lt;a data-sidebar-link href="http://127.0.0.1:8000/leave-requests" class="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition bg-blue-600 text-white shadow-lg shadow-blue-950/25"&gt;\n
+                            &lt;svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"&gt;&lt;path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z"/&gt;&lt;/svg&gt;Leave Requests\n
+                        &lt;/a&gt;\n
+                                    &lt;/section&gt;\n
+                    &lt;/nav&gt;\n
+        &lt;div class="px-6 pb-3 text-center text-xs italic leading-5 text-blue-100/65"&gt;“Consistency is the key&lt;br&gt;to excellence.”&lt;/div&gt;\n
+        &lt;form method="POST" action="http://127.0.0.1:8000/logout" class="border-t border-white/10 p-3"&gt;&lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;&lt;button class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-blue-50/85 hover:bg-white/10"&gt;&lt;svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/&gt;\n
+&lt;/svg&gt;Logout&lt;/button&gt;&lt;/form&gt;\n
+    &lt;/aside&gt;\n
+    &lt;div class="min-w-0 flex-1"&gt;\n
+        &lt;header class="sticky top-0 z-30 flex min-w-0 items-center bg-white px-3 sm:px-7 lg:px-8 min-h-[64px] sm:min-h-[72px]"&gt;\n
+            &lt;button @click="sidebarOpen=true" class="mr-4 rounded-lg bg-slate-50 p-2.5 text-[#15355e] hover:bg-slate-100 lg:hidden" aria-label="Open navigation"&gt;&lt;svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/&gt;\n
+&lt;/svg&gt;&lt;/button&gt;\n
+            &lt;div class="min-w-0"&gt;&lt;h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl"&gt;Leave Requests&lt;/h1&gt;&lt;p class="mt-1 text-xs text-slate-500 sm:text-sm"&gt;Teaching Personnel &lt;span class="mx-2"&gt;•&lt;/span&gt; General Department&lt;/p&gt;&lt;/div&gt;\n
+            &lt;div class="ml-2 flex shrink-0 items-center gap-2 sm:ml-auto sm:gap-6"&gt;\n
+                &lt;div class="hidden rounded-lg bg-slate-50 px-3 text-xs text-[#17345c] ring-1 ring-slate-200/80 md:block py-2"&gt;\n
+                    &lt;p class="flex items-center gap-2 font-semibold"&gt;&lt;svg class="h-4 w-4 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"/&gt;\n
+&lt;/svg&gt;Friday, November 27, 2026&lt;/p&gt;\n
+                &lt;/div&gt;\n
+                &lt;div class="relative" data-live-bell="http://127.0.0.1:8000/notifications/activity" data-unread="1" @activity-count.window="unread = $event.detail" x-data="{ open: false, unread: 1 }" @keydown.escape.window="open=false"&gt;\n
+        &lt;button type="button" @click="open = !open" class="relative rounded-lg border border-slate-200 bg-white p-2.5 text-slate-500 transition hover:bg-slate-50 hover:text-slate-700" aria-label="Notifications" :aria-expanded="open"&gt;\n
+            &lt;svg aria-hidden="true" class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/&gt;\n
+&lt;/svg&gt;            &lt;span x-show="unread &gt; 0" x-cloak x-text="unread &gt; 99 ? '99+' : unread" class="absolute -right-2 -top-2 grid min-h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white ring-2 ring-white"&gt;&lt;/span&gt;\n
+        &lt;/button&gt;\n
+        &lt;div data-bell-panel x-show="open" x-cloak x-transition.origin.top.right @click.outside="open=false" class="fixed inset-x-3 top-24 z-[80] overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96"&gt;\n
+            &lt;div class="flex items-center justify-between border-b border-slate-100 px-4 py-3"&gt;\n
+                &lt;div&gt;&lt;p class="text-sm font-semibold text-slate-900"&gt;Notifications&lt;/p&gt;&lt;p class="text-xs text-slate-500"&gt;Recent activity&lt;/p&gt;&lt;/div&gt;\n
+                                    &lt;form data-clear-bell method="POST" action="http://127.0.0.1:8000/notifications/clear"&gt;\n
+                        &lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;                        &lt;button type="submit" class="text-xs font-semibold text-blue-600 hover:text-blue-800"&gt;Clear all&lt;/button&gt;\n
+                    &lt;/form&gt;\n
+                            &lt;/div&gt;\n
+            &lt;div class="max-h-[calc(100dvh-7rem)] overflow-y-auto divide-y divide-slate-100 sm:max-h-96"&gt;\n
+                                                        &lt;form method="POST" action="http://127.0.0.1:8000/notifications/650bb1b5-f9ea-425b-9a2e-51f6804c9bb2/open"&gt;\n
+                        &lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;                        &lt;button type="submit" class="block w-full px-4 py-3 text-left transition hover:bg-slate-50 bg-blue-50/60"&gt;\n
+                            &lt;div class="flex items-start justify-between gap-3"&gt;&lt;p class="text-sm font-medium leading-5 text-slate-800"&gt;Your leave request was submitted.&lt;/p&gt;&lt;span class="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold capitalize bg-amber-100 text-amber-700"&gt;pending&lt;/span&gt;&lt;/div&gt;\n
+                                                            &lt;p class="mt-1 text-xs text-slate-500"&gt;Sick Leave · Dec 1–Dec 1, 2026&lt;/p&gt;\n
+                                                                                    &lt;p class="mt-1 text-[11px] text-slate-400"&gt;1 second ago&lt;/p&gt;\n
+                        &lt;/button&gt;\n
+                    &lt;/form&gt;\n
+                            &lt;/div&gt;\n
+        &lt;/div&gt;\n
+    &lt;/div&gt;\n
+                &lt;div class="relative" @click.outside="userMenuOpen = false"&gt;\n
+                    &lt;button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu" class="h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"&gt;&lt;span class="grid h-full place-items-center font-bold"&gt;TI&lt;/span&gt;&lt;/button&gt;\n
+                    &lt;div x-show="userMenuOpen" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200" aria-label="Account menu"&gt;\n
+                        &lt;a href="http://127.0.0.1:8000/my-profile" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"&gt;&lt;svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0 0 12 15.75a7.488 7.488 0 0 0-5.982 2.975m11.963 0a9 9 0 1 0-11.963 0m11.963 0A8.966 8.966 0 0 1 12 21a8.966 8.966 0 0 1-5.982-2.275M15 9.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/&gt;\n
+&lt;/svg&gt; Profile&lt;/a&gt;\n
+                        &lt;a href="http://127.0.0.1:8000/instructor/settings" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"&gt;&lt;svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/&gt;\n
+&lt;/svg&gt; Settings&lt;/a&gt;\n
+                    &lt;/div&gt;\n
+                &lt;/div&gt;\n
+            &lt;/div&gt;\n
+        &lt;/header&gt;\n
+        &lt;main id="app-content" class="p-3 sm:p-5 lg:p-6"&gt;&lt;div class="mx-auto max-w-7xl space-y-6"&gt;\n
+    &lt;div&gt;\n
+        &lt;h2 class="text-xl font-bold text-slate-900"&gt;My Leave Requests&lt;/h2&gt;\n
+        &lt;p class="mt-1 text-sm text-slate-500"&gt;Submit a request and monitor its approval status.&lt;/p&gt;\n
+    &lt;/div&gt;\n
+\n
+    &lt;form method="POST" action="http://127.0.0.1:8000/leave-requests" enctype="multipart/form-data"\n
+        class="grid gap-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 sm:grid-cols-2 sm:p-6"&gt;\n
+        &lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;        &lt;h3 class="text-lg font-bold text-slate-900 sm:col-span-2"&gt;Request leave&lt;/h3&gt;\n
+        &lt;div&gt;\n
+            &lt;label class="block font-medium text-sm text-gray-700" for="leave_type"&gt;\n
+    Leave type\n
+&lt;/label&gt;\n
+            &lt;select id="leave_type" name="leave_type" class="mt-1 w-full rounded-xl border-slate-300" required&gt;\n
+                                    &lt;option value="vacation" &gt;Vacation Leave&lt;/option&gt;\n
+                                    &lt;option value="sick" &gt;Sick Leave&lt;/option&gt;\n
+                                    &lt;option value="emergency" &gt;Emergency Leave&lt;/option&gt;\n
+                                    &lt;option value="other" &gt;Other Leave&lt;/option&gt;\n
+                            &lt;/select&gt;\n
+                    &lt;/div&gt;\n
+        &lt;div&gt;\n
+            &lt;label class="block font-medium text-sm text-gray-700" for="attachment"&gt;\n
+    Supporting document (optional)\n
+&lt;/label&gt;\n
+            &lt;input id="attachment" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png"\n
+                class="mt-2 block w-full text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-700 hover:file:bg-blue-100"&gt;\n
+                    &lt;/div&gt;\n
+        &lt;div&gt;&lt;label class="block font-medium text-sm text-gray-700" for="start_date"&gt;\n
+    Start date\n
+&lt;/label&gt;\n
+&lt;input     class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 w-full rounded-xl" id="start_date" name="start_date" type="date" required="required"&gt;\n
+&lt;/div&gt;\n
+        &lt;div&gt;&lt;label class="block font-medium text-sm text-gray-700" for="end_date"&gt;\n
+    End date\n
+&lt;/label&gt;\n
+&lt;input     class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm mt-1 w-full rounded-xl" id="end_date" name="end_date" type="date" required="required"&gt;\n
+&lt;/div&gt;\n
+        &lt;div class="sm:col-span-2"&gt;&lt;label class="block font-medium text-sm text-gray-700" for="reason"&gt;\n
+    Reason\n
+&lt;/label&gt;\n
+            &lt;textarea id="reason" name="reason" rows="4" class="mt-1 w-full rounded-xl border-slate-300" required&gt;&lt;/textarea&gt;        &lt;/div&gt;\n
+        &lt;div class="flex justify-end sm:col-span-2"&gt;&lt;button\n
+                class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-blue-700"&gt;Submit\n
+                request&lt;/button&gt;&lt;/div&gt;\n
+    &lt;/form&gt;\n
+\n
+    &lt;div class="overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70"&gt;\n
+        &lt;table class="min-w-full text-sm"&gt;\n
+            &lt;thead class="bg-slate-50 text-left text-slate-500 max-sm:hidden"&gt;\n
+                &lt;tr&gt;\n
+                    &lt;th class="p-4"&gt;Dates&lt;/th&gt;\n
+                    &lt;th class="p-4"&gt;Type&lt;/th&gt;\n
+                    &lt;th class="p-4"&gt;Status&lt;/th&gt;\n
+                    &lt;th class="p-4"&gt;Review notes&lt;/th&gt;\n
+                    &lt;th class="p-4"&gt;&lt;/th&gt;\n
+                &lt;/tr&gt;\n
+            &lt;/thead&gt;\n
+            &lt;tbody class="max-sm:block max-sm:space-y-3 max-sm:p-3"&gt;\n
+                                    &lt;tr\n
+                        class="border-t border-slate-100 max-sm:block max-sm:rounded-xl max-sm:border max-sm:border-slate-200"&gt;\n
+                        &lt;td\n
+                            class="p-4 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-4 max-sm:border-b max-sm:border-slate-100 max-sm:px-4 max-sm:py-3"&gt;\n
+                            &lt;span class="font-medium text-slate-500 sm:hidden"&gt;Dates&lt;/span&gt;\n
+                            &lt;span class="text-right sm:text-left"&gt;Dec 01, 2026 &amp;ndash;\n
+                                Dec 01, 2026&lt;/span&gt;\n
+                        &lt;/td&gt;\n
+                        &lt;td\n
+                            class="p-4 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-4 max-sm:border-b max-sm:border-slate-100 max-sm:px-4 max-sm:py-3"&gt;\n
+                            &lt;span class="font-medium text-slate-500 sm:hidden"&gt;Type&lt;/span&gt;\n
+                            &lt;span class="text-right sm:text-left"&gt;Sick Leave&lt;/span&gt;\n
+                        &lt;/td&gt;\n
+                        &lt;td\n
+                            class="p-4 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-4 max-sm:border-b max-sm:border-slate-100 max-sm:px-4 max-sm:py-3"&gt;\n
+                            &lt;span class="font-medium text-slate-500 sm:hidden"&gt;Status&lt;/span&gt;\n
+                            &lt;span\n
+                                class="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700"&gt;Pending&lt;/span&gt;\n
+                        &lt;/td&gt;\n
+                        &lt;td\n
+                            class="p-4 max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-4 max-sm:border-b max-sm:border-slate-100 max-sm:px-4 max-sm:py-3"&gt;\n
+                            &lt;span class="shrink-0 font-medium text-slate-500 sm:hidden"&gt;Review notes&lt;/span&gt;\n
+                            &lt;span class="text-right sm:text-left"&gt;—&lt;/span&gt;\n
+                        &lt;/td&gt;\n
+                        &lt;td class="p-4 max-sm:flex max-sm:justify-end max-sm:px-4 max-sm:py-3"&gt;\n
+                                                            &lt;form method="POST"\n
+                                    action="http://127.0.0.1:8000/leave-requests/1/cancel"&gt;&lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;                                    &lt;input type="hidden" name="_method" value="PATCH"&gt;&lt;button\n
+                                        class="font-semibold text-red-600 hover:underline"&gt;Cancel&lt;/button&gt;&lt;/form&gt;\n
+                                                    &lt;/td&gt;\n
+                &lt;/tr&gt;            &lt;/tbody&gt;\n
+        &lt;/table&gt;\n
+    &lt;/div&gt;\n
+    \n
+&lt;/div&gt;&lt;/main&gt;\n
+    &lt;/div&gt;\n
+&lt;/div&gt;\n
+    &lt;div\n
+    x-data="{\n
+        show: false,\n
+        focusables() {\n
+            // All focusable element types...\n
+            let selector = 'a, button, input:not([type=\'hidden\']), textarea, select, details, [tabindex]:not([tabindex=\'-1\'])'\n
+            return [...$el.querySelectorAll(selector)]\n
+                // All non-disabled elements...\n
+                .filter(el =&gt; ! el.hasAttribute('disabled'))\n
+        },\n
+        firstFocusable() { return this.focusables()[0] },\n
+        lastFocusable() { return this.focusables().slice(-1)[0] },\n
+        nextFocusable() { return this.focusables()[this.nextFocusableIndex()] || this.firstFocusable() },\n
+        prevFocusable() { return this.focusables()[this.prevFocusableIndex()] || this.lastFocusable() },\n
+        nextFocusableIndex() { return (this.focusables().indexOf(document.activeElement) + 1) % (this.focusables().length + 1) },\n
+        prevFocusableIndex() { return Math.max(0, this.focusables().indexOf(document.activeElement)) -1 },\n
+    }"\n
+    x-init="$watch('show', value =&gt; {\n
+        if (value) {\n
+            document.body.classList.add('overflow-y-hidden');\n
+            setTimeout(() =&amp;gt; firstFocusable().focus(), 100)\n
+        } else {\n
+            document.body.classList.remove('overflow-y-hidden');\n
+        }\n
+    })"\n
+    x-on:open-modal.window="$event.detail == 'confirm-logout' ? show = true : null"\n
+    x-on:close-modal.window="$event.detail == 'confirm-logout' ? show = false : null"\n
+    x-on:close.stop="show = false"\n
+    x-on:keydown.escape.window="show = false"\n
+    x-on:keydown.tab.prevent="$event.shiftKey || nextFocusable().focus()"\n
+    x-on:keydown.shift.tab.prevent="prevFocusable().focus()"\n
+    x-show="show"\n
+    class="fixed inset-0 flex items-center justify-center overflow-y-auto px-4 py-6 sm:px-0 z-[90]"\n
+    style="display: none;"\n
+&gt;\n
+    &lt;div\n
+        x-show="show"\n
+        class="fixed inset-0 transform transition-all"\n
+        x-on:click="show = false"\n
+        x-transition:enter="ease-out duration-300"\n
+        x-transition:enter-start="opacity-0"\n
+        x-transition:enter-end="opacity-100"\n
+        x-transition:leave="ease-in duration-200"\n
+        x-transition:leave-start="opacity-100"\n
+        x-transition:leave-end="opacity-0"\n
+    &gt;\n
+        &lt;div class="absolute inset-0 bg-gray-500/65 backdrop-blur-sm"&gt;&lt;/div&gt;\n
+    &lt;/div&gt;\n
+\n
+    &lt;div\n
+        x-show="show"\n
+        class="bg-white rounded-lg overflow-hidden shadow-xl transform transition-all sm:w-full sm:max-w-sm"\n
+        x-transition:enter="ease-out duration-300"\n
+        x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"\n
+        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"\n
+        x-transition:leave="ease-in duration-200"\n
+        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"\n
+        x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"\n
+    &gt;\n
+        &lt;section class="p-6 sm:p-7" role="dialog" aria-modal="true" aria-labelledby="logout-confirmation-title"&gt;\n
+            &lt;div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600"&gt;\n
+                &lt;svg aria-hidden="true" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true" data-slot="icon"&gt;\n
+  &lt;path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"/&gt;\n
+&lt;/svg&gt;            &lt;/div&gt;\n
+\n
+            &lt;h2 id="logout-confirmation-title" class="mt-4 text-center text-lg font-semibold text-slate-900"&gt;\n
+                Are you sure you want to logout?\n
+            &lt;/h2&gt;\n
+\n
+            &lt;div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center"&gt;\n
+                &lt;button type="button" x-on:click="$dispatch('close-modal', 'confirm-logout')"\n
+                    class="inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 sm:w-auto"&gt;\n
+                    No, Cancel\n
+                &lt;/button&gt;\n
+\n
+                &lt;form method="POST" action="http://127.0.0.1:8000/logout" data-logout-confirmed class="w-full sm:w-auto"&gt;\n
+                    &lt;input type="hidden" name="_token" value="[REDACTED-SYNTHETIC-TOKEN]" autocomplete="off"&gt;                    &lt;button type="submit"\n
+                        class="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"&gt;\n
+                        Yes, Logout\n
+                    &lt;/button&gt;\n
+                &lt;/form&gt;\n
+            &lt;/div&gt;\n
+        &lt;/section&gt;\n
+    &lt;/div&gt;\n
+&lt;/div&gt;\n
+    ﻿&lt;script&gt;\n
+    if ('serviceWorker' in navigator &amp;&amp; window.isSecureContext) {\n
+        window.addEventListener('load', () =&gt; {\n
+            navigator.serviceWorker.register("http:\/\/127.0.0.1:8000\/service-worker.js").catch(() =&gt; {});\n
+        });\n
+    }\n
+&lt;/script&gt;\n
+&lt;/body&gt;\n
+&lt;/html&gt;\n
+' [UTF-8](length: 30901) contains "QA leave" [ASCII](length: 8).
+&#13;
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:713
+C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php:109</failure>
+    </testcase>
+    <testcase name="test_tc20_terminal_changes_and_review_preserve_scan" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="116" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="10" time="0.048877"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneEvidenceTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" tests="3" assertions="14" errors="0" failures="0" skipped="0" time="3.454521">
+    <testcase name="test_tc08_own_attendance_views_have_no_modification_controls" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="13" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="4" time="2.772802"/>
+    <testcase name="test_tc10_department_export_excludes_other_personnel" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="25" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="3" time="0.360808"/>
+    <testcase name="test_tc15_reset_notification_reaches_local_transport" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="40" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="7" time="0.320910"/>
+  </testsuite>
+</testsuites>

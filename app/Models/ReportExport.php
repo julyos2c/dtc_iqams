@@ -17,6 +17,7 @@ class ReportExport extends Model
     public const STATUS_FAILED = 'failed';
 
     public const TYPE_DAILY_PERSONNEL = 'daily_personnel';
+    public const TYPE_MONTHLY_PERSONNEL = 'monthly_personnel';
 
     public const FORMAT_PDF = 'pdf';
     public const FORMAT_XLSX = 'xlsx';

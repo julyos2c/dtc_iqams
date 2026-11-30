@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneManagementTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" tests="8" assertions="112" errors="0" failures="3" skipped="0" time="17.933850">
+    <testcase name="test_tc01_login_destination_and_inactive_message" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="21" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="23" time="14.381770"/>
+    <testcase name="test_tc05_duplicate_assignment_and_rejected_scan_audits" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="37" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="6" time="0.134022"/>
+    <testcase name="test_tc09_instructor_excel_format" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="59" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="3" time="0.659233">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">CapstoneManagementTest::test_tc09_instructor_excel_format&#13;
+Header [content-type] was found, but value [application/pdf] does not match [application/vnd.openxmlformats-officedocument.spreadsheetml.sheet].
+Failed asserting that two strings are equal.
+--- Expected
++++ Actual
+@@ @@
+-'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
++'application/pdf'
+&#13;
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:378
+C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php:67</failure>
+    </testcase>
+    <testcase name="test_tc13_academic_crud_and_history" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="70" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="52" time="0.340484"/>
+    <testcase name="test_tc16_instructor_views_review" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="103" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="12" time="2.086022"/>
+    <testcase name="test_tc20_terminal_changes_and_review_preserve_scan" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="116" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="10" time="0.122829"/>
+    <testcase name="test_tc13_unreferenced_department_deletion" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="132" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="5" time="0.094163">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">CapstoneManagementTest::test_tc13_unreferenced_department_deletion&#13;
+Original deletion criterion for an unreferenced record.
+Failed asserting that App\Models\Department Object #2828 (
+    'connection' =&gt; 'sqlite',
+    'table' =&gt; 'departments',
+    'primaryKey' =&gt; 'id',
+    'keyType' =&gt; 'int',
+    'incrementing' =&gt; true,
+    'with' =&gt; Array &amp;0 [],
+    'withCount' =&gt; Array &amp;1 [],
+    'preventsLazyLoading' =&gt; false,
+    'perPage' =&gt; 15,
+    'exists' =&gt; true,
+    'wasRecentlyCreated' =&gt; false,
+    'escapeWhenCastingToString' =&gt; false,
+    'attributes' =&gt; Array &amp;2 [
+        'id' =&gt; 1,
+        'department_code' =&gt; 'EMPTY',
+        'department_name' =&gt; 'Empty QA Department',
+        'created_at' =&gt; '2026-11-27 14:59:57',
+        'updated_at' =&gt; '2026-11-27 14:59:57',
+        'archived_at' =&gt; '2026-11-27 14:59:57',
+    ],
+    'original' =&gt; Array &amp;3 [
+        'id' =&gt; 1,
+        'department_code' =&gt; 'EMPTY',
+        'department_name' =&gt; 'Empty QA Department',
+        'created_at' =&gt; '2026-11-27 14:59:57',
+        'updated_at' =&gt; '2026-11-27 14:59:57',
+        'archived_at' =&gt; '2026-11-27 14:59:57',
+    ],
+    'changes' =&gt; Array &amp;4 [],
+    'previous' =&gt; Array &amp;5 [],
+    'casts' =&gt; Array &amp;6 [
+        'archived_at' =&gt; 'datetime',
+    ],
+    'classCastCache' =&gt; Array &amp;7 [],
+    'attributeCastCache' =&gt; Array &amp;8 [],
+    'dateFormat' =&gt; null,
+    'appends' =&gt; Array &amp;9 [],
+    'dispatchesEvents' =&gt; Array &amp;10 [],
+    'observables' =&gt; Array &amp;11 [],
+    'relations' =&gt; Array &amp;12 [],
+    'touches' =&gt; Array &amp;13 [],
+    'relationAutoloadCallback' =&gt; null,
+    'relationAutoloadContext' =&gt; null,
+    'timestamps' =&gt; true,
+    'usesUniqueIds' =&gt; false,
+    'hidden' =&gt; Array &amp;14 [],
+    'visible' =&gt; Array &amp;15 [],
+    'fillable' =&gt; Array &amp;16 [
+        0 =&gt; 'department_code',
+        1 =&gt; 'department_name',
+        2 =&gt; 'archived_at',
+    ],
+    'guarded' =&gt; Array &amp;17 [
+        0 =&gt; '*',
+    ],
+) is null.
+&#13;
+C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php:139</failure>
+    </testcase>
+    <testcase name="test_tc20_batch_issuance_returns_counts" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="142" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="1" time="0.115329">
+      <failure type="PHPUnit\Framework\ExpectationFailedException">CapstoneManagementTest::test_tc20_batch_issuance_returns_counts&#13;
+Expected response status code [&gt;=200, &lt;300] but received 404.
+Failed asserting that false is true.
+&#13;
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponseAssert.php:45
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\TestResponse.php:105
+C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php:150</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

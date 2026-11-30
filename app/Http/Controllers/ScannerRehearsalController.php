@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AuditLogger;
-use App\Services\OperationalAttendance;
+use App\Services\ScannerDeployment;
 use App\Services\ScannerCoverage;
 use App\Services\ScannerRehearsalReceipts;
 use Illuminate\Http\JsonResponse;
@@ -14,11 +14,12 @@ use Illuminate\Support\Str;
 
 class ScannerRehearsalController extends Controller
 {
-    private function terminal(Request $r): int
+    private function terminal(Request $r, bool $revoking = false): int
     {
-        $enabled = $r->is('attendance-scanner/operational/*') ? OperationalAttendance::enabled()
+        $enabled = $r->is('attendance-scanner/operational/*') ? ScannerDeployment::station($r->attributes->get('scanner_terminal')->id)
             : app()->environment('local', 'testing') && config('attendance.scanner_queue_preview') && config('attendance.rehearsal_sync');
-        abort_unless($enabled, 404);
+        $incidentRevocation = $revoking && $r->is('attendance-scanner/operational/revoke') && ScannerDeployment::existingOperations();
+        abort_unless($enabled || $incidentRevocation, 404);
         abort_unless($r->isJson() && ! $r->query->count() && strlen($r->getContent()) <= 65536, 422);
         return $r->attributes->get('scanner_terminal')->id;
     }
@@ -52,6 +53,15 @@ class ScannerRehearsalController extends Controller
                 ->where('operator_id', $r->user()->id)->where('terminal_id', $terminal)
                 ->where('login_hash', hash('sha256', $r->session()->getId()))->where('purpose', ($r->is('attendance-scanner/operational/*') ? 'op-' : '').$purpose)->where('expires_at', '>', now());
             $challenge = $challenges->lockForUpdate()->first();
+            if ($r->is('attendance-scanner/operational/*') && app()->environment('production')) {
+                DB::table('scanner_history_state')->where('id', 1)->lockForUpdate()->firstOrFail();
+                $grant = ScannerDeployment::approval($terminal);
+                abort_unless($grant, 403);
+                if (in_array($purpose, ['lease', 'pair'], true)) {
+                    abort_unless(ScannerDeployment::grantAcceptsCapture($grant), 403);
+                }
+                $r->attributes->set('deployment_approval', $grant);
+            }
             abort_unless(strlen($nonce) === 64 && $challenge, 403);
             $r->attributes->set('barrier_ms', \Illuminate\Support\Carbon::parse($challenge->expires_at)->subMinute()->getTimestampMs());
             $device = DB::table('scanner_devices')->where('terminal_id', $terminal)->whereNull('revoked_at')->first();
@@ -90,7 +100,7 @@ class ScannerRehearsalController extends Controller
 
     public function revoke(Request $r): JsonResponse
     {
-        $terminal = $this->terminal($r);
+        $terminal = $this->terminal($r, revoking: true);
         $r->validate(['device' => 'required|string|size:64', 'session_id' => 'sometimes|uuid']);
         return DB::transaction(function () use ($terminal, $r) {
             DB::table('scanner_terminals')->where('id', $terminal)->lockForUpdate()->first();
@@ -116,9 +126,15 @@ class ScannerRehearsalController extends Controller
             $r->validate(['clock_id' => 'required|uuid']);
             $anchor = now()->getTimestampMs();
             $expires = $anchor + max(1, config('attendance.lease_hours')) * 3600000;
+            $grant = $r->attributes->get('deployment_approval');
+            if ($grant) {
+                app(AuditLogger::class)->record('scanner.deployment_lease', $r->attributes->get('scanner_terminal'),
+                    ['approval_id'=>$grant['id']], $r->user(), $r);
+                $expires = min($expires, $grant['capture_until'] * 1000);
+            }
             $id = (string) Str::uuid();
             DB::table('scanner_offline_sessions')->insert(['id' => $id, 'operator_id' => $r->user()->id,
-                'device_id' => $device->id, 'clock_id' => $r->clock_id, 'anchor_ms' => $anchor, 'expires_ms' => $expires]);
+                'device_id' => $device->id, ...($grant ? ['approval_id' => $grant['id']] : []), 'clock_id' => $r->clock_id, 'anchor_ms' => $anchor, 'expires_ms' => $expires]);
             if ($r->is('attendance-scanner/operational/*')) app(ScannerCoverage::class)->initialize($id,$anchor,$expires);
             return ['offline_session_id' => $id, 'terminal_id' => $terminal, 'anchor_ms' => $anchor, 'expires_at' => intdiv($expires, 1000)];
         });
@@ -132,6 +148,11 @@ class ScannerRehearsalController extends Controller
         abort_unless($lease, 403);
         abort_unless(isset($lease->history_revision) === $r->is('attendance-scanner/operational/*'), 403);
         abort_if($lease->revoked_at, 403, 'Offline authorization revoked.', ['X-Scanner-Session' => 'revoked']);
+        if ($grant = $r->attributes->get('deployment_approval')) {
+            abort_unless($lease->approval_id === $grant['id'], 403);
+            $cutoff = DB::table('scanner_capture_suspensions')->where('approval_id', $grant['id'])->value('cutoff_ms');
+            $lease->capture_cutoff = $cutoff ?? (config('attendance.operational_sync') ? $lease->expires_ms : 0);
+        }
         return $lease;
     }
 
@@ -140,7 +161,14 @@ class ScannerRehearsalController extends Controller
         return $this->signed($r, 'heartbeat', function ($device, $terminal) use ($r) {
             $r->validate(['pending' => 'required|integer|min:0|max:2147483647']);
             $lease = $this->session($r, $device);
-            if (isset($lease->history_revision)) DB::table('scanner_offline_sessions')->where('id',$lease->id)->update(['heartbeat_at'=>now()]);
+            if (isset($lease->history_revision)) {
+                $r->validate(['oldest_pending_at' => 'nullable|date_format:Y-m-d\TH:i:s.v\Z', 'sending' => 'sometimes|boolean']);
+                DB::table('scanner_offline_sessions')->where('id', $lease->id)->update([
+                    'heartbeat_at' => now(), 'queue_reported_at' => now(), 'queue_count' => $r->pending,
+                    'oldest_pending_at' => $r->pending ? $r->input('oldest_pending_at') : null,
+                    'reported_sending' => $r->boolean('sending'),
+                ]);
+            }
             DB::table('scanner_terminals')->where('id', $terminal)->update(['last_heartbeat_at' => now(), 'reported_pending' => $r->pending]);
             return ['server_ms' => now()->getTimestampMs(), 'terminal_active' => true, 'device_authorized' => true,
                 'session_valid' => $lease->expires_ms >= now()->getTimestampMs(), 'ack_sequence' => (int) $lease->ack_sequence, 'sync_available' => true];
@@ -166,16 +194,20 @@ class ScannerRehearsalController extends Controller
             $results = $receipts->batch($lease, json_decode($r->getContent(), true, flags: JSON_THROW_ON_ERROR)['events']);
             $live = isset($lease->history_revision);
             if ($live && collect($results)->contains(fn ($result) => !$result['receipt_id'] || $result['status'] === 'review_required'
-                || ($result['reason'] ?? null) === 'invalid_operational_card')) {
+                || in_array($result['reason'] ?? null, ['invalid_operational_card','uuid_conflict','sequence_conflict'], true))) {
                 DB::table('scanner_offline_sessions')->where('id',$lease->id)->update(['coverage_disputed'=>true]);
                 if (collect($results)->contains(fn ($result) => !$result['receipt_id'] || in_array($result['reason'] ?? null,
-                    ['prior_to_verified_coverage','uuid_conflict','sequence_conflict','backward_clock','clock_uncertain','clock_discrepancy'],true))) {
+                    ['prior_to_verified_coverage','uuid_conflict','sequence_conflict','backward_clock','capture_suspended','clock_uncertain','clock_discrepancy'],true))) {
                     $reopened = DB::table('scanner_absence_obligations')->where('session_id',$lease->id)
                         ->whereIn('state',['covered','reconciled'])->update(['state'=>'escalated','decided_at'=>now()]);
                     if ($reopened) DB::afterCommit(fn () => app(\App\Services\AttendanceSummaryCache::class)->invalidateAll());
                 }
             }
-            if (!$live) DB::table('scanner_terminals')->where('id', $terminal)->update(['last_rehearsal_sync_at' => now()]);
+            if ($live) {
+                DB::table('scanner_offline_sessions')->where('id', $lease->id)->update(['last_sync_at' => now()]);
+            } else {
+                DB::table('scanner_terminals')->where('id', $terminal)->update(['last_rehearsal_sync_at' => now()]);
+            }
             return ['mode' => $live ? 'operational' : 'rehearsal', 'session_id' => $lease->id, 'receipts' => $results, 'ack_sequence' => (int) $lease->ack_sequence];
         });
     }
@@ -185,13 +217,14 @@ class ScannerRehearsalController extends Controller
         return $this->signed($r,'checkpoint',function ($device) use ($r) {
             $lease = $this->session($r,$device);
             $r->validate(['watermark'=>'required|integer|min:0|max:2147483647']);
-            return app(ScannerCoverage::class)->checkpoint($lease,(int)$r->watermark,$r->attributes->get('barrier_ms'));
+            $barrier = $r->attributes->get('barrier_ms');
+            return app(ScannerCoverage::class)->checkpoint($lease, (int) $r->watermark, min($barrier, $lease->capture_cutoff ?? $barrier));
         });
     }
 
     public function review(Request $request, string $session): JsonResponse
     {
-        abort_unless(OperationalAttendance::enabled(), 404);
+        abort_unless(ScannerDeployment::existingOperations(), 404);
         $lease = DB::table('scanner_offline_sessions')->where('id',$session)->whereNotNull('history_revision')
             ->first(['id','device_id','ack_sequence','watermark','covered_ms','expires_ms','coverage_disputed']);
         abort_unless($lease,404);

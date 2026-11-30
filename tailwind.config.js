@@ -12,6 +12,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
+                mono: ['Poppins', ...defaultTheme.fontFamily.sans],
+                serif: ['Poppins', ...defaultTheme.fontFamily.sans],
                 sans: ['Poppins', ...defaultTheme.fontFamily.sans],
             },
         },

@@ -7,43 +7,18 @@
     </x-slot>
 
     <style>
-        .attendance-document { box-sizing: border-box; background: #fff; color: #111827; padding: 2rem; }
         .report-preview { overflow-x: auto; }
-        .attendance-table { min-width: 720px; }
-        @media (max-width: 640px) { .attendance-document { padding: 1rem; } .report-signatures { min-width: 720px; } }
-        .report-heading { margin-bottom: 1.5rem; text-align: center; }
-        .report-heading h2 { font-size: 1.2rem; font-weight: 700; letter-spacing: .04em; }
-        .report-heading h3 { margin-top: .25rem; font-size: 1.05rem; font-weight: 700; }
-        .report-heading p { margin-top: .5rem; font-size: .875rem; }
-        .attendance-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8rem; }
-        .attendance-table th, .attendance-table td { border: 1px solid #374151; padding: .55rem .6rem; }
-        .attendance-table th { background: #f3f4f6; text-align: center; vertical-align: middle; font-weight: 700; }
-        .attendance-table td:not(:first-child) { text-align: center; white-space: nowrap; }
-        .attendance-table .name-column { width: 36%; }
-        .attendance-table .empty-report { padding: 1.5rem; text-align: center; color: #6b7280; }
-        .report-signatures { display: grid; grid-template-columns: 1fr 1fr .75fr; gap: 2rem; margin-top: 2rem; font-size: .8rem; }
-        .report-signatures p { display: flex; align-items: end; gap: .4rem; white-space: nowrap; }
-        .report-signatures span { display: inline-block; min-width: 10rem; flex: 1; border-bottom: 1px solid #111827; }
-        .report-signatures .date-line { min-width: 7rem; }
         [data-report-filter] .grid > div { min-width: 0; }
         [data-report-filter] select { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
         @media print {
-            @page { size: A4 landscape; margin: 10mm; }
+            @page { size: A4 portrait; margin: 10mm; }
             html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
             body > div, #app-content, main { height: auto !important; min-height: 0 !important; margin: 0 !important; overflow: visible !important; }
             aside, body > div > div.lg\:hidden, #app-content > header, .no-print, [role="status"] { display: none !important; }
             *, *::before, *::after { box-sizing: border-box; }
             .report-shell { width: 100% !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
             .report-shell > .report-preview { overflow: visible !important; border-radius: 0 !important; box-shadow: none !important; }
-            .attendance-document { width: 100%; padding: 0; box-shadow: none !important; }
-            .report-heading { margin-bottom: 6mm; }
-            .attendance-table { width: 100%; min-width: 0; font-size: 10pt; }
-            .attendance-table th, .attendance-table td { padding: 3.5mm 2.5mm; }
-            .attendance-table td:not(:first-child) { white-space: nowrap; }
-            .attendance-table thead { display: table-header-group; }
-            .attendance-table tr { break-inside: avoid; page-break-inside: avoid; }
-            .report-signatures { margin-top: 8mm; break-inside: avoid; page-break-inside: avoid; }
         }
     </style>
 
@@ -59,7 +34,7 @@
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div>
                     <div x-show="period === 'monthly'" @if(!$monthly) style="display: none" @endif>
-                        <label for="month" class="mb-1 block text-sm font-medium text-gray-700">Month</label>
+                        <label for="month" class="mb-1 block text-sm font-medium text-gray-700">Month and year</label>
                         <input id="month" type="month" name="month" value="{{ $date->format('Y-m') }}" class="w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                         @error('month')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                     </div>
@@ -100,12 +75,12 @@
                     @error('office_unit_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label for="personnel_id" class="mb-1 block text-sm font-medium text-gray-700">Personnel</label>
+                    <label for="personnel_id" class="mb-1 block text-sm font-medium text-gray-700">Personnel name or ID</label>
                     <select id="personnel_id" name="personnel_id" class="w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                         <option value="">All Personnel</option>
                         @foreach($personnel as $person)
-                            @php($personnelLabel = $person['name'].' ('.($person['personnel_type'] === 'instructor' ? 'Teaching' : 'Non-Teaching').')')
-                            <option value="{{ $person['user_id'] }}" title="{{ $personnelLabel }}" @selected((string)($filters['personnel_id'] ?? '') === (string)$person['user_id'])>{{ \Illuminate\Support\Str::limit($personnelLabel, 22) }}</option>
+                            @php($personnelLabel = $person['personnel_id'].' — '.$person['name'].' ('.($person['personnel_type'] === 'instructor' ? 'Teaching' : 'Non-Teaching').')')
+                            <option value="{{ $person['user_id'] }}" title="{{ $personnelLabel }}" @selected((string)($filters['personnel_id'] ?? '') === (string)$person['user_id'])>{{ $personnelLabel }}</option>
                         @endforeach
                     </select>
                     @error('personnel_id')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
@@ -116,11 +91,10 @@
                 <button type="submit" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Generate Report</button>
                 <a href="{{ route('admin.reports.daily-personnel.index') }}" class="text-sm text-gray-600 hover:text-gray-900">Reset</a>
                 <div class="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-                    @if (!$monthly)
+
                     @foreach(['pdf' => 'Export PDF', 'xlsx' => 'Export Excel'] as $format => $label)
-                        <button type="button" x-show="period === 'daily'" data-report-export-format="{{ $format }}" data-report-export-url="{{ route('admin.reports.daily-personnel.exports.store') }}" class="rounded border px-4 py-2 text-sm font-medium {{ $format === 'pdf' ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100' }}">{{ $label }}</button>
+                        <button type="button" @if($format === 'xlsx') x-show="period === 'daily'" @endif data-report-export-format="{{ $format }}" data-report-export-url="{{ route('admin.reports.daily-personnel.exports.store') }}" class="rounded border px-4 py-2 text-sm font-medium {{ $format === 'pdf' ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-green-200 bg-green-50 text-green-700 hover:bg-green-100' }}">{{ $label }}</button>
                     @endforeach
-                    @endif
                     <button type="submit" name="print" value="1" class="rounded border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200">Print</button>
                 </div>
             </div>

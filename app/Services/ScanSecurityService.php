@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\AttendanceScanAudit;
 use App\Models\SecurityFlag;
+use App\Models\User;
+use App\Notifications\SecurityFlagNotification;
 use Illuminate\Http\Request;
 
 class ScanSecurityService
@@ -60,10 +62,18 @@ class ScanSecurityService
     {
         $terminalScope = $deduplicateByTerminal ? ($audit->scanner_terminal_id ?? 'none') : 'all';
         $key = $category.':'.($audit->user_id ?? 'none').':'.$terminalScope.':'.now()->format('YmdHi');
-        SecurityFlag::firstOrCreate(['deduplication_key' => $key, 'status' => 'open'], [
+        $flag = SecurityFlag::firstOrCreate(['deduplication_key' => $key, 'status' => 'open'], [
             'severity' => $severity, 'category' => $category, 'user_id' => $audit->user_id, 'admin_id' => $audit->admin_id,
             'scanner_terminal_id' => $audit->scanner_terminal_id, 'attendance_scan_audit_id' => $audit->id,
             'evidence' => $evidence, 'detected_at' => now(),
         ]);
+        if ($flag->wasRecentlyCreated) {
+            $admins = User::where('status', 'active')->whereHas('roles', fn ($roles) => $roles->where('name', 'admin'))->get();
+            foreach ($admins as $admin) {
+                if ($admin->can('manage-scanner-security')) {
+                    $admin->notify(new SecurityFlagNotification($flag));
+                }
+            }
+        }
     }
 }

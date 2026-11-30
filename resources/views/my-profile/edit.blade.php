@@ -4,11 +4,13 @@
         'student' => 'Student',
         'instructor' => 'Instructor',
         'staff' => 'Non-Teaching Staff',
+        'admin' => 'Administrator',
         default => 'User',
     };
     $accent = match ($roleName) {
         'student' => ['bar' => 'from-teal-600 to-sky-600', 'avatar' => 'bg-teal-100 text-teal-700'],
         'instructor' => ['bar' => 'from-indigo-600 to-violet-600', 'avatar' => 'bg-indigo-100 text-indigo-700'],
+        'admin' => ['bar' => 'from-slate-700 to-indigo-700', 'avatar' => 'bg-indigo-100 text-indigo-700'],
         default => ['bar' => 'from-amber-600 to-orange-600', 'avatar' => 'bg-amber-100 text-amber-700'],
     };
     $backRoute = match ($roleName) {
@@ -18,7 +20,7 @@
         default => 'dashboard',
     };
     $isStaffPortal = $roleName === 'staff';
-    $updateRoute = $isStaffPortal ? 'staff.profile.update' : 'my-profile.update';
+    $updateRoute = $roleName === 'admin' ? 'profile.update' : ($isStaffPortal ? 'staff.profile.update' : 'my-profile.update');
 @endphp
 @if ($isStaffPortal)
     <x-staff-layout title="Profile">
@@ -34,11 +36,7 @@
             <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 
             <!-- Fonts -->
-            <link rel="preconnect" href="https://fonts.googleapis.com">
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-            <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-            <link rel="preconnect" href="https://fonts.bunny.net">
-            <link href="https://fonts.bunny.net/css?family=poppins:300,400,500,600,700" rel="stylesheet" />
+            <link rel="stylesheet" href="{{ asset('fonts/poppins/fonts.css') }}">
 
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         </head>

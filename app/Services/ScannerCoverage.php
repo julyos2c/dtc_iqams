@@ -77,7 +77,7 @@ class ScannerCoverage
         $verified = $contiguous && ! $unresolved->exists();
         $through = max($lease->covered_ms, min($barrier, $lease->expires_ms));
         if ($verified) {
-            $sessions->update(['covered_ms' => $through]);
+            $sessions->update(['covered_ms' => $through, 'verified_checkpoint_at' => now()]);
             DB::table('scanner_interruptions')->where('session_id', $lease->id)->whereNull('resolved_at')
                 ->where('until_ms', '<=', $through)->update(['state' => 'resolved', 'resolved_at' => now()]);
         }
@@ -111,7 +111,7 @@ class ScannerCoverage
 
     public function reconcile(): void
     {
-        if (! OperationalAttendance::enabled()) {
+        if (! \App\Services\ScannerDeployment::existingOperations()) {
             return;
         }
         $now = now();
@@ -139,7 +139,13 @@ class ScannerCoverage
                         }
                         $state = $deadline->lte($now) ? 'escalated' : 'suspected';
                         $key = ['session_id' => $lease->id, 'from_ms' => $lease->covered_ms];
+                        $previous = DB::table('scanner_interruptions')->where($key)->value('state');
                         DB::table('scanner_interruptions')->updateOrInsert($key, ['until_ms' => $end, 'state' => $state, 'escalate_at' => $deadline]);
+                        if ($previous !== $state) {
+                            app(AuditLogger::class)->record('scanner.interruption_'.$state, null, [
+                                'interruption_id' => (int) DB::table('scanner_interruptions')->where($key)->value('id'),
+                            ]);
+                        }
                         if ($state === 'escalated') {
                             DB::table('scanner_absence_obligations')->where('session_id', $lease->id)
                                 ->where('state', 'provisional')->update(['state' => 'escalated']);
@@ -173,6 +179,7 @@ class ScannerCoverage
                         app(SchoolEventAttendanceService::class)->markDue(now(), (int) $ob->target);
                     }
                     DB::table('scanner_absence_obligations')->where('id', $ob->id)->update(['state' => 'reconciled', 'decided_at' => now()]);
+                    app(AuditLogger::class)->record('offline_attendance.obligation_reconciled', null, ['obligation_id' => $ob->id, 'kind' => $ob->kind]);
                     $this->invalidate();
                 }, 3);
             }
@@ -181,7 +188,7 @@ class ScannerCoverage
 
     public static function protect(string $kind, string $target, CarbonInterface $date, CarbonInterface $opens, CarbonInterface $ends): bool
     {
-        if (! OperationalAttendance::enabled()) {
+        if (! \App\Services\ScannerDeployment::existingOperations()) {
             return false;
         }
         DB::table('scanner_history_state')->where('id', 1)->lockForUpdate()->firstOrFail();
@@ -204,13 +211,13 @@ class ScannerCoverage
 
     public static function held(string $kind, string $target, CarbonInterface $date): bool
     {
-        return OperationalAttendance::enabled() && DB::table('scanner_absence_obligations')->where('kind', $kind)
+        return \App\Services\ScannerDeployment::existingOperations() && DB::table('scanner_absence_obligations')->where('kind', $kind)
             ->where('target', $target)->where('session_date', $date->toDateString())->whereIn('state', ['provisional', 'covered', 'escalated'])->exists();
     }
 
     public static function filterStored($query, string $alias): void
     {
-        if (! OperationalAttendance::enabled()) {
+        if (! \App\Services\ScannerDeployment::existingOperations()) {
             return;
         }
         $query->where(fn ($q) => $q->where("$alias.status", '<>', 'absent')->orWhereNull("$alias.record_origin")

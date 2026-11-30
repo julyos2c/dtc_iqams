@@ -1,4 +1,4 @@
-import { context, openQueue, pendingBatch, pendingCount, updateAttempts } from './queue.js';
+import { context, openQueue, pendingBatch, queueReport, updateAttempts, validateReceipts } from './queue.js';
 
 const boot = globalThis.crypto?.randomUUID?.();
 const encoder = new TextEncoder();
@@ -17,6 +17,7 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
     const deviceStore = operational ? openQueue() : Promise.resolve(db);
     let settings, key, lease, timer;
     let active = false;
+    let sending = false;
     const metadata = async (name, value) => context(['key','fingerprint'].includes(name) ? await deviceStore : db, value, name + ':' + settings.terminal_id);
     const lock = name => scope.href + name;
 
@@ -44,7 +45,7 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
     }
 
     async function pair() {
-        await navigator.locks.request(lock('pair'), async () => {
+        await navigator.locks.request(new URL('../attendance-scanner/pair/', import.meta.url).href + settings.terminal_id, async () => {
             key = await metadata('key');
             if (!key || (!settings.registered_device && await metadata('fingerprint'))) {
                 key = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
@@ -64,20 +65,27 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
         key = await metadata('key');
         const device = await metadata('fingerprint');
         if (!device || !key) return null;
-        if (!lease || lease.device !== device || lease.operator_id !== config.operator_id || lease.expires_at * 1000 <= Date.now()) {
+        if (operational && config.capture_enabled === false) {
+            lease = { device, operator_id: config.operator_id };
+            active = true;
+            schedule(0);
+            return null;
+        }
+        if (!lease || !lease.offline_session_id || lease.device !== device || lease.operator_id !== config.operator_id || lease.expires_at * 1000 <= Date.now()) {
             const issued = await signed('lease', { device, clock_id: boot });
             anchorStart = performance.now();
             lease = { ...issued, device, operator_id: config.operator_id, clock_id: boot };
             if (operational) {
                 await context(db, 0, 'sequence:' + issued.offline_session_id);
-                const journal = await metadata('journal') || [];
-                journal.push(lease);
-                await metadata('journal', journal);
+                await navigator.locks.request(lock('journal'), async () => {
+                    const journal = await metadata('journal') || [];
+                    await metadata('journal', [...journal, lease]);
+                });
             }
         }
         let beat;
         try {
-            beat = await signed('heartbeat', { device, session_id: lease.offline_session_id, pending: await pendingCount(db) });
+            beat = await signed('heartbeat', { device, session_id: lease.offline_session_id, sending, ...await queueReport(db, device, config.operator_id) });
         } catch (error) {
             if (error.revokedSession) lease = null;
             throw error;
@@ -98,7 +106,7 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
         await navigator.locks.request(lock('sender'), { ifAvailable: true }, async held => {
             if (!active) return;
             if (!held) {
-                if (operational) schedule(250);
+                if (operational) schedule(settings.heartbeat_seconds * 1000);
                 return;
             }
             const retry = await metadata('retry');
@@ -109,20 +117,29 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
             if (!rows.length) {
                 if (operational && captureDrained()) {
                     const journal = await metadata('journal') || [];
-                    for (const entry of journal.filter(e => e.device === lease.device && e.operator_id === lease.operator_id)) {
+                    const finished = new Set();
+                    const eligible = journal.filter(e => e.device === lease.device && e.operator_id === lease.operator_id);
+                    const cursor = await metadata('checkpointCursor');
+                    const offset = (eligible.findIndex(e => e.offline_session_id === cursor) + 1) % (eligible.length || 1);
+                    const page = eligible.slice(offset).concat(eligible.slice(0, offset)).slice(0, 3);
+                    for (const entry of page) {
+                        await metadata('checkpointCursor', entry.offline_session_id);
                         try {
                             const proof = await signed('checkpoint', async () => {
                                 const watermark = await context(db, undefined, 'sequence:' + entry.offline_session_id);
                                 if (!Number.isSafeInteger(watermark) || !captureDrained()) throw new Error('Capture still pending');
                                 return { device: entry.device, session_id: entry.offline_session_id, watermark };
                             });
-                            if (proof.complete) journal.splice(journal.indexOf(entry),1);
+                            if (proof.complete) finished.add(entry.offline_session_id);
                         } catch (error) {
                             if (!error.revokedSession) throw error;
-                            journal.splice(journal.indexOf(entry),1);
+                            finished.add(entry.offline_session_id);
                         }
                     }
-                    await metadata('journal',journal);
+                    if (finished.size) await navigator.locks.request(lock('journal'), async () => {
+                        const latest = await metadata('journal') || [];
+                        await metadata('journal', latest.filter(e => !finished.has(e.offline_session_id)));
+                    });
                 } else if (!operational) status('Rehearsal queue checked');
                 return;
             }
@@ -137,12 +154,11 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
                 const events = batch.map(({ event_uuid, sequence, captured_at, clock_id, elapsed_ms, qr_code }) =>
                     ({ event_uuid, sequence, captured_at, clock_id, elapsed_ms, qr_code }));
                 status('Synchronizing');
+                sending = true;
                 const reply = await signed('sync', { device: lease.device, session_id: sessionId, events });
-                if (reply.mode !== mode || reply.session_id !== sessionId || !Array.isArray(reply.receipts)) throw new Error('Invalid receipt response.');
+                validateReceipts(reply, mode, sessionId, batch);
                 await updateAttempts(db, batch, reply.receipts);
                 await refresh();
-                if (!batch.every(row => reply.receipts.some(r => r.event_uuid === row.event_uuid && r.receipt_id &&
-                    ['synchronized','confirmed','duplicate','rejected','review_required'].includes(r.status)))) throw new Error('Incomplete acknowledgment.');
                 await metadata('retry', null);
                 const issues = reply.receipts.filter(r => r.status !== 'synchronized');
                 if (operational) status('Attendance decisions: ' + reply.receipts.map(r => r.status.replace('_',' ')).join(', '));
@@ -161,6 +177,8 @@ export function rehearsal(db, status, refresh, operational = false, captureDrain
                 await metadata('retry', { attempts, after: Date.now() + delay, limited: error.status === 429 });
                 status(error.message + ' Pending events retained.');
                 schedule(delay);
+            } finally {
+                sending = false;
             }
         });
     }

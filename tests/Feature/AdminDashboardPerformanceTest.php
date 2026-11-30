@@ -30,6 +30,7 @@ class AdminDashboardPerformanceTest extends TestCase
 
         foreach (range(1, 255) as $index) {
             AttendanceLog::create([
+                'record_origin' => 'scanner',
                 'user_id' => $student->id,
                 'attendance_type' => 'time_in',
                 'scan_time' => now()->subSeconds($index),
@@ -54,6 +55,7 @@ class AdminDashboardPerformanceTest extends TestCase
         $admin = $this->user('admin');
         $student = $this->user('student');
         $existing = AttendanceLog::create([
+            'record_origin' => 'scanner',
             'user_id' => $student->id,
             'attendance_type' => 'time_in',
             'scan_time' => now(),
@@ -64,6 +66,7 @@ class AdminDashboardPerformanceTest extends TestCase
         Carbon::setTestNow('2026-08-19 10:00:05');
         $existing->update(['status' => 'late']);
         $created = AttendanceLog::create([
+            'record_origin' => 'scanner',
             'user_id' => $student->id,
             'attendance_type' => 'time_out',
             'scan_time' => now(),
@@ -98,6 +101,7 @@ class AdminDashboardPerformanceTest extends TestCase
         $admin = $this->user('admin');
         $student = $this->user('student');
         $log = AttendanceLog::create([
+            'record_origin' => 'scanner',
             'user_id' => $student->id,
             'attendance_type' => 'time_in',
             'scan_time' => now(),
@@ -114,6 +118,22 @@ class AdminDashboardPerformanceTest extends TestCase
             ->assertJsonMissingPath('filters');
 
         $this->assertSame([$log->id], collect($response->json('scans'))->pluck('id')->all());
+    }
+
+    public function test_delta_replaces_displayed_scans_after_a_manual_void(): void
+    {
+        Carbon::setTestNow('2026-08-19 10:00:00');
+        $student = $this->user('student');
+        $scan = AttendanceLog::create(['user_id' => $student->id, 'record_origin' => 'scanner',
+            'attendance_type' => 'time_in', 'scan_time' => now(), 'status' => 'present']);
+        $dashboard = app(AdminDashboardData::class);
+        $this->assertSame([$scan->id], array_column($dashboard->build()['scans'], 'id'));
+        Carbon::setTestNow('2026-08-19 10:05:00');
+        $scan->update(['record_state' => 'voided']);
+        $delta = $dashboard->buildDelta(now()->subSecond());
+        $this->assertTrue($delta['replace_scans']);
+        $this->assertSame([], $delta['scans']);
+        $this->assertSame(0, $dashboard->analytics()['stats']['total_scanned']);
     }
 
     public function test_analytics_endpoint_returns_only_analytics_sections(): void
@@ -160,6 +180,7 @@ class AdminDashboardPerformanceTest extends TestCase
         $this->assertLessThanOrEqual(1, $queries, 'A warm analytics request should not rerun historical aggregates.');
 
         AttendanceLog::create([
+            'record_origin' => 'scanner',
             'user_id' => $student->id,
             'attendance_type' => 'time_in',
             'scan_time' => now(),

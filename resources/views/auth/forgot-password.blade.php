@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="relative mx-auto w-full max-w-[30rem] rounded-[22px] border border-slate-200 bg-white p-6 shadow-[0_18px_50px_rgba(15,23,42,0.08)] sm:p-8">
-        <a href="{{ route('login') }}" aria-label="{{ __('Back to Login') }}" title="{{ __('Back to Login') }}"
+        <a data-no-navigation-loader href="{{ route('login') }}" aria-label="{{ __('Back to Login') }}" title="{{ __('Back to Login') }}"
             class="absolute right-5 top-5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-300 focus:ring-offset-2 sm:right-6 sm:top-6">
             <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M15 5 5 15M5 5l10 10" stroke-linecap="round" />

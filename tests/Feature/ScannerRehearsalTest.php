@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class ScannerRehearsalTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\ScannerAttendanceFixtures;
 
     private const URL = '/attendance-scanner/rehearsal/';
     private $key;
@@ -60,6 +60,85 @@ class ScannerRehearsalTest extends TestCase
             'captured_at' => now()->utc()->format('Y-m-d\TH:i:s.v\Z'), 'qr_code' => 'TEST-one'];
     }
 
+    public function test_production_signed_capture_suspension_and_scoped_recovery(): void
+    {
+        $this->login();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-23 08:05:00', 'Asia/Manila'));
+        [$student, $schedule] = $this->studentWithSchedule();
+        $credentials = app(\App\Services\QrCredentialService::class);
+        $card = $credentials->plainText($credentials->issue($student, auth()->user()));
+        $origin = 'https://trial.example.test';
+        $live = $origin.'/attendance-scanner/operational/';
+        $approval = (string) Str::uuid();
+        $terminal = ScannerTerminal::sole()->id;
+        $file = tempnam(sys_get_temp_dir(), 'scanner-test-');
+        $options = ['private_key_bits' => 2048];
+        $openssl = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+        if (is_file($openssl)) $options['config'] = $openssl;
+        $issuer = openssl_pkey_new($options);
+        $grant = ['id'=>$approval, 'origin'=>$origin, 'release'=>'isolated-test', 'terminal'=>$terminal,
+            'approver'=>'test-operator', 'starts'=>now()->timestamp-2, 'capture_until'=>now()->timestamp+120,
+            'recover_until'=>now()->timestamp+600];
+        $publish = function (array $document) use ($issuer, $file) {
+            $payload = json_encode($document, JSON_THROW_ON_ERROR);
+            openssl_sign($payload, $signature, $issuer, OPENSSL_ALGO_SHA256);
+            file_put_contents($file, json_encode(['payload'=>$payload, 'signature'=>base64_encode($signature)]));
+        };
+        config(['app.url'=>$origin, 'scanner_deployment.release'=>'isolated-test',
+            'scanner_deployment.public_key'=>openssl_pkey_get_details($issuer)['key'], 'scanner_deployment.approval_file'=>$file]);
+        $this->app->instance('env', 'production');
+        $token = Str::random(40);
+        $this->withSession(['_token'=>$token])->withHeader('X-CSRF-TOKEN', $token);
+        try {
+            $this->postJson($live.'challenge', ['purpose'=>'lease'])->assertNotFound();
+            $publish(array_replace($grant, ['terminal'=>$terminal+1]));
+            $this->postJson($live.'challenge', ['purpose'=>'lease'])->assertNotFound();
+            $publish($grant);
+            $pem = openssl_pkey_get_details($this->key)['key'];
+            $body = ['public_key'=>preg_replace('/-----[^-]+-----|\s+/', '', $pem)];
+            $this->signed('pair', $body, prefix:$live)->assertForbidden();
+            config(['attendance.operational_sync'=>true]);
+            $this->postJson($origin.self::URL.'challenge', ['purpose'=>'pair'])->assertNotFound();
+            $this->signed('pair', $body, true, $live)->assertForbidden();
+            $device = $this->signed('pair', $body, prefix:$live)->assertOk()->json('device');
+            $lease = $this->signed('lease', ['device'=>$device, 'clock_id'=>$this->clock], prefix:$live)->assertOk()->json();
+            $this->assertSame($grant['capture_until'], $lease['expires_at']);
+            $args = ['device'=>$device, 'session_id'=>$lease['offline_session_id']];
+            $event = $this->event(1);
+            $event['qr_code'] = $card;
+            $this->travel(2)->seconds();
+            $this->artisan('scanner:suspend-capture', ['approval'=>$approval])->assertSuccessful();
+            config(['attendance.operational_sync'=>false]);
+            $this->signed('lease', ['device'=>$device,'clock_id'=>$this->clock], prefix:$live)->assertForbidden();
+            $this->getJson($origin.'/attendance-scanner/station-context')->assertOk()->assertJsonPath('capture_enabled',false);
+            $this->signed('sync', $args+['events'=>[$event]], prefix:$live)->assertOk()->assertJsonPath('receipts.0.status','confirmed');
+            $this->assertDatabaseHas('attendance_logs', ['user_id'=>$student->id,'status'=>'present']);
+            $this->assertTrue(\App\Services\ScannerCoverage::held('class', (string)$schedule->id, now()));
+            $this->travel(2)->seconds();
+            $after = $this->event(2);
+            $after['qr_code'] = $event['qr_code'];
+            $this->signed('sync', $args+['events'=>[$after]], prefix:$live)->assertOk()->assertJsonPath('receipts.0.reason','capture_suspended');
+            $this->signed('checkpoint', $args+['watermark'=>2], prefix:$live)->assertOk()->assertJsonPath('verified',false);
+            $this->getJson($origin.'/scanner-security/offline-sessions/'.$args['session_id'])->assertOk();
+            $this->assertDatabaseCount('attendance_logs', 1);
+            $this->travel(130)->seconds();
+            session()->put('auth.password_confirmed_at', 0);
+            session()->save();
+            $this->signed('sync', $args+['events'=>[$event]], prefix:$live)->assertStatus(423);
+            session()->put('auth.password_confirmed_at', now()->timestamp);
+            session()->save();
+            $this->signed('sync', $args+['events'=>[$event]], prefix:$live)->assertOk()->assertJsonPath('receipts.0.status','confirmed');
+            $this->postJson($live.'revoke',['device'=>$device])->assertOk();
+            $this->signed('sync', $args+['events'=>[$event]], prefix:$live)->assertForbidden();
+            file_put_contents($file, '{}');
+            $this->postJson($live.'challenge', ['purpose'=>'sync'])->assertNotFound();
+            $this->getJson($origin.'/scanner-security/offline-sessions/'.$args['session_id'])->assertOk();
+        } finally {
+            unlink($file);
+            $this->app->instance('env','testing');
+        }
+    }
+
     public function test_operational_mode_binds_device_proof_and_isolates_rehearsal(): void
     {
         $this->pair();
@@ -79,6 +158,56 @@ class ScannerRehearsalTest extends TestCase
             ->assertOk()->assertJsonPath('records.data.0.reason','invalid_operational_card');
         $this->assertDatabaseCount('attendance_logs',0);
         $this->assertDatabaseCount('scanner_rehearsal_receipts',0);
+    }
+
+    public function test_operational_monitor_distinguishes_stale_reports_and_audits_review_once(): void
+    {
+        $this->pair();
+        config(['attendance.operational_sync' => true]);
+        $live = '/attendance-scanner/operational/';
+        $id = $this->signed('lease', ['device'=>$this->device, 'clock_id'=>$this->clock], prefix:$live)->json('offline_session_id');
+        $args = ['device'=>$this->device, 'session_id'=>$id];
+        $monitor = route('scanner-security.monitor');
+        $this->get($monitor)->assertOk()->assertSee('Awaiting heartbeat');
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $this->get($monitor)->assertOk();
+        $queries = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query')
+            ->filter(fn ($query) => str_contains($query, 'scanner_terminals') || str_contains($query, 'scanner_offline_sessions'));
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+        $this->assertLessThanOrEqual(2, $queries->count());
+        $this->signed('heartbeat', $args + ['pending'=>3, 'sending'=>true, 'oldest_pending_at'=>'2026-11-24T05:00:00.000Z'], prefix:$live)->assertOk();
+        $this->get($monitor)->assertOk()->assertSee('Synchronizing at last heartbeat')->assertSee('3 pending');
+        $this->assertDatabaseHas('scanner_offline_sessions',['id'=>$id,'verified_checkpoint_at'=>null]);
+        $this->travel(config('attendance.suspect_after_seconds') + 1)->seconds();
+        $this->get($monitor)->assertOk()->assertSee('Offline or unreachable')->assertSee('stale or unavailable');
+        $body = $args + ['events'=>[$this->event(1)]];
+        $this->signed('sync',$body,true,$live)->assertForbidden();
+        $this->assertDatabaseHas('audit_logs',['action'=>'scanner.sync_failed']);
+        $failure = \Illuminate\Support\Facades\DB::table('audit_logs')->where('action','scanner.sync_failed')->sole();
+        $this->assertSame(['http_status'=>403], json_decode($failure->metadata, true));
+        $this->signed('sync',$body,prefix:$live)->assertOk();
+        $receipt = \Illuminate\Support\Facades\DB::table('scanner_attendance_receipts')->sole();
+        $case = route('scanner-security.cases',[$id,'receipts']);
+        $this->get($case)->assertOk()->assertSee('invalid_operational_card')->assertDontSee('TEST-one');
+        $ack = route('scanner-security.acknowledge',[$id,'receipts',$receipt->id]);
+        $decision = ['reason'=>'station_investigated'];
+        $this->post($ack,$decision)->assertRedirect($case);
+        $this->post($ack,$decision)->assertStatus(409);
+        $this->assertDatabaseCount('scanner_case_reviews',1);
+        $this->get($case)->assertOk()->assertSee('Station investigated')->assertSee('Reviewer #');
+        $audit = \Illuminate\Support\Facades\DB::table('audit_logs')->where('action','offline_attendance.case_acknowledged')->sole();
+        $this->assertEquals(auth()->id(), $audit->actor_id);
+        $this->assertSame(['record_id'=>$receipt->id,'resource'=>'receipts','reason'=>'station_investigated','attendance_changed'=>false],
+            json_decode($audit->metadata, true));
+        $this->assertDatabaseCount('attendance_logs',0);
+        $this->signed('checkpoint',$args + ['watermark'=>1],prefix:$live)->assertJsonPath('verified',false);
+        $this->travel(config('attendance.lease_hours') + 1)->hours();
+        $this->withSession(['auth.password_confirmed_at'=>now()->timestamp])->get($monitor)->assertOk()->assertSee('Expired');
+        $this->postJson($live.'revoke',['device'=>$this->device])->assertOk();
+        $this->get($monitor)->assertSee('Revoked');
+        $student = User::factory()->create(['role_id'=>Role::firstOrCreate(['role_name'=>'student'])->id]);
+        $this->actingAs($student)->get($monitor)->assertForbidden();
+        $this->post($ack,$decision)->assertForbidden();
     }
 
     private function upload(array $events)

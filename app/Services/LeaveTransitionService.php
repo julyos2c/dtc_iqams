@@ -44,9 +44,12 @@ class LeaveTransitionService
             app(AuditLogger::class)->record($status === 'cancelled' ? 'leave.cancelled' : 'leave.reviewed', $leave,
                 $status === 'cancelled' ? [] : ['status' => $status], $actor, $request);
             DB::afterCommit(function () use ($leave, $status) {
-                $leave->user->notify(new LeaveRequestNotification($leave, $status));
+                if ($status !== 'cancelled' || NotificationPreferences::enabled($leave->user, NotificationPreferences::CANCEL_RECEIPT)) {
+                    $leave->user->notify(new LeaveRequestNotification($leave, $status));
+                }
                 if ($status === 'cancelled') {
-                    Notification::send(User::whereHas('roles', fn ($q) => $q->where('name', 'admin')->where('guard_name', 'web'))->get(), new LeaveRequestNotification($leave, $status));
+                    $admins = User::whereHas('roles', fn ($q) => $q->where('name', 'admin')->where('guard_name', 'web'));
+                    Notification::send(NotificationPreferences::withdrawalRecipients($admins)->get(), new LeaveRequestNotification($leave, $status));
                 }
             });
 

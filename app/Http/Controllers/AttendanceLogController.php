@@ -15,6 +15,7 @@ use App\Support\LocalTimeRange;
 use App\ValueObjects\ScheduleOccurrence;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -196,10 +197,7 @@ class AttendanceLogController extends Controller
         unset($validated['status_override']);
 
         $validated['record_origin'] = 'admin';
-        $attendanceLog->update($validated);
-        app(AuditLogger::class)->record('attendance.corrected', $attendanceLog, [
-            'operation' => 'updated',
-        ], $request->user(), $request);
+        $this->updateWithAudit($attendanceLog, $validated, 'attendance.corrected', ['operation' => 'updated'], $request);
 
         return redirect()->route('attendance-logs.index')->with('success', 'Attendance log updated successfully.');
     }
@@ -209,15 +207,27 @@ class AttendanceLogController extends Controller
      */
     public function destroy(Request $request, AttendanceLog $attendanceLog)
     {
-        $attendanceLog->update([
+        $this->updateWithAudit($attendanceLog, [
             'record_state' => 'voided',
             'superseded_by_id' => null,
-        ]);
-        app(AuditLogger::class)->record('record.voided', $attendanceLog, [
-            'record' => 'attendance_log',
-        ], $request->user(), $request);
+        ], 'record.voided', ['record' => 'attendance_log'], $request);
 
         return redirect()->route('attendance-logs.index')->with('success', 'Attendance log voided successfully.');
+    }
+
+    private function updateWithAudit(AttendanceLog $log, array $changes, string $event, array $metadata, Request $request): void
+    {
+        DB::transaction(function () use ($log, $changes, $event, $metadata, $request) {
+            $locked = AttendanceLog::whereKey($log->getKey())->lockForUpdate()->firstOrFail();
+            $fields = ['scanner_location', 'scan_time', 'record_state'];
+            $before = array_intersect_key($locked->getRawOriginal(), array_flip($fields));
+            $locked->update($changes);
+            $after = array_intersect_key($locked->getRawOriginal(), array_flip($fields));
+            app(AuditLogger::class)->record($event, $locked, $metadata + [
+                'before' => $before,
+                'after' => $after,
+            ], $request->user(), $request);
+        });
     }
 
     // if admin picked an explicit override (excused, late, absent, etc..)

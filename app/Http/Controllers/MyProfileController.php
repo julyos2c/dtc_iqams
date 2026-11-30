@@ -145,7 +145,9 @@ class MyProfileController extends Controller
             app(AuditLogger::class)->record('account.profile_updated', $user, [], $user, $request);
         }
 
-        $route = $request->routeIs('staff.settings.update') ? 'staff.settings' : ($user->isStaff() ? 'staff.profile.edit' : 'my-profile.edit');
+        $route = $request->routeIs('profile.update')
+            ? 'profile.edit'
+            : ($request->routeIs('staff.settings.update') ? 'staff.settings' : ($user->isStaff() ? 'staff.profile.edit' : 'my-profile.edit'));
 
         return redirect()->route($route)->with('status', 'profile-updated');
     }

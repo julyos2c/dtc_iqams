@@ -14,6 +14,17 @@ class PersonnelAttendanceClassifier
         );
 
         if ($period === false) {
+            // Admin corrections can recover a missed morning scan until lunch attendance opens.
+            if ($attendanceType === 'time_in' && isset($stages['morning_in']['end'], $stages['lunch_out']['start'])
+                && $at->gt($at->copy()->setTimeFromTimeString($stages['morning_in']['end']))
+                && $at->lt($at->copy()->setTimeFromTimeString($stages['lunch_out']['start']))) {
+                return [
+                    'attendance_period' => 'morning_in',
+                    'punctuality_status' => 'late',
+                    'status_override' => 'late',
+                ];
+            }
+
             throw ValidationException::withMessages([
                 $errorKey => 'The selected time and attendance type do not match a configured personnel attendance period.',
             ]);

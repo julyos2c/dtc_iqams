@@ -27,9 +27,13 @@
                             @click="window.ensureIqamsQrCode().then(() => window.printIqamsIdCards(selectedIds.map(id => '{{ url('admin/id-cards') }}/' + id))).catch(error => window.alert(error.message))"
                             :disabled="selectedIds.length === 0"
                             class="whitespace-nowrap rounded border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">Print
-                            selected ID cards</button><button type="button" @click="showCreateModal = true"
-                            class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
-                            + Add Instructor
+                            selected ID cards</button>
+                        <a href="{{ route('instructors.import') }}" class="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-4 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+                            <x-heroicon-o-arrow-up-tray class="h-4 w-4" aria-hidden="true" /> Import Instructors
+                        </a>
+                        <button type="button" @click="showCreateModal = true"
+                            class="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700">
+                            <x-heroicon-o-plus class="h-4 w-4" aria-hidden="true" /> Add Instructor
                         </button></div>
                 </div>
 

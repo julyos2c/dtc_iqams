@@ -41,6 +41,7 @@ class InstructorNameFieldsTest extends TestCase
         ])->assertRedirect(route('instructors.index'));
 
         $instructor = Instructor::firstOrFail();
+        $this->assertSame('active', $instructor->user->qrCredentials()->sole()->status);
         $this->assertSame('Engr. Juan Santos Dela Cruz, LPT, MATVE', $instructor->fullName());
         $this->assertSame($instructor->fullName(), $instructor->user->name);
         $this->assertDatabaseHas('instructors', [
@@ -78,6 +79,36 @@ class InstructorNameFieldsTest extends TestCase
 
         $this->assertSame('Dr. Maria Lopez Reyes, LPT', $instructor->fresh()->fullName());
         $this->assertSame('Dr. Maria Lopez Reyes, LPT', $instructorUser->fresh()->name);
+    }
+
+    public function test_excel_import_previews_confirms_and_flags_existing_accounts(): void
+    {
+        $this->actingAs($this->user('admin'));
+        Role::firstOrCreate(['role_name' => 'instructor']);
+        Department::create(['department_code' => 'IT', 'department_name' => 'Information Technology']);
+        $path = tempnam(sys_get_temp_dir(), 'import');
+        try {
+            $template = $this->get(route('instructors.import.template'))->assertOk()->streamedContent();
+            $this->post(route('instructors.import.preview'), [
+                'file' => UploadedFile::fake()->createWithContent('empty.xlsx', $template),
+            ])->assertRedirect(route('instructors.import'))->assertSessionHas('error', 'Add at least one instructor below the headings.');
+            $this->get(route('instructors.import'))->assertOk()->assertSee('Add at least one instructor below the headings.');
+            file_put_contents($path, $template);
+            $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $book->getActiveSheet()->fromArray(['EMP-01', 'Jane', null, 'Santos', 'jane@example.test', 'IT'], null, 'A2');
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($path);
+            $upload = fn () => UploadedFile::fake()->createWithContent('staff.xlsx', file_get_contents($path));
+            $preview = $this->post(route('instructors.import.preview'), ['file' => $upload()])->assertOk()->assertSee('Confirm import');
+            $preview->assertSeeText('1 of 1 ready')->assertDontSeeText('to correct')->assertDontSeeText('@if($invalid)');
+            $this->assertDatabaseCount('instructors', 0);
+            $this->post(route('instructors.import.confirm'), ['token' => $preview->viewData('token')])->assertRedirect(route('instructors.index'));
+            $this->assertDatabaseHas('instructors', ['employee_no' => 'EMP-01']);
+            $this->assertSame('active', Instructor::where('employee_no', 'EMP-01')->sole()->user->qrCredentials()->sole()->status);
+            $this->post(route('instructors.import.preview'), ['file' => $upload()])->assertOk()->assertDontSee('Confirm import')
+                ->assertSee('already been taken')->assertSeeText('0 of 1 ready')->assertSeeText('1 row to correct')->assertDontSeeText('@endif');
+        } finally {
+            unlink($path);
+        }
     }
 
     private function user(string $role): User

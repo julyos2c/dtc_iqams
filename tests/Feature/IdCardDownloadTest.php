@@ -80,9 +80,10 @@ class IdCardDownloadTest extends TestCase
             ]);
         $this->assertStringStartsWith('IQAMS-', $response->json('qr_code'));
 
-        $this->get(route('instructor.dashboard'))
+        $this->get(route('instructor.dashboard'))->assertOk()->assertSee(route('my-profile.edit'), false);
+        $this->get(route('my-profile.edit'))
             ->assertOk()
-            ->assertSee('Download ID Card')
+            ->assertSee('Download QR')
             ->assertSee(route('id-card.show'), false);
     }
 
@@ -112,9 +113,10 @@ class IdCardDownloadTest extends TestCase
             ]);
         $this->assertStringStartsWith('IQAMS-', $response->json('qr_code'));
 
-        $this->get(route('staff.dashboard'))
+        $this->get(route('staff.dashboard'))->assertOk()->assertSee(route('staff.profile.edit'), false);
+        $this->get(route('staff.profile.edit'))
             ->assertOk()
-            ->assertSee('Download ID Card');
+            ->assertSee('Download QR');
     }
 
     public function test_missing_optional_data_uses_safe_fallbacks(): void

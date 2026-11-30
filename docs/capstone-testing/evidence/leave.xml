@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneManagementTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" tests="1" assertions="12" errors="0" failures="0" skipped="0" time="3.554519">
+    <testcase name="test_tc16_instructor_views_review" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneManagementTest.php" line="103" class="CapstoneManagementTest" classname="CapstoneManagementTest" assertions="12" time="3.554519"/>
+  </testsuite>
+</testsuites>

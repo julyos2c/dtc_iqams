@@ -89,8 +89,22 @@ test('paired browser retries lost Laravel receipts and coordinates senders in tw
         await page.send('Network.emulateNetworkConditions', { offline:true, latency:0, downloadThroughput:0, uploadThroughput:0 });
         await page.evaluate("const qr=document.querySelector('#qr');qr.value='STU-001';qr.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))");
         await until(page, "(async()=> (await events()).some(e=>e.sync_status==='pending' && e.qr_code==='STU-001'))()");
+        await page.evaluate(`window.badReplies=0; window.corruptReceipt=true;
+            const stationFetch=window.fetch.bind(window);
+            window.fetch=async(url,init)=>{
+                const reply=await stationFetch(url,init);
+                if(corruptReceipt && String(url).endsWith('/operational/sync') && reply.ok){
+                    const body=await reply.json(); body.receipts[0].receipt_id='receipt-1'; badReplies++;
+                    return new Response(JSON.stringify(body),{headers:{'Content-Type':'application/json'}});
+                }
+                return reply;
+            }`);
         await page.send('Network.emulateNetworkConditions', { offline:false, latency:0, downloadThroughput:-1, uploadThroughput:-1 });
         await page.evaluate("window.dispatchEvent(new Event('online'));document.querySelector('#sync').click()");
+        await until(page, 'window.badReplies > 0');
+        assert.equal((await page.evaluate('events()'))[0].sync_status, 'pending');
+        assert.equal((await page.evaluate('events()'))[0].qr_code, 'STU-001');
+        await page.evaluate("window.corruptReceipt=false;document.querySelector('#sync').click()");
         await until(page, "(async()=> (await events()).some(e=>e.sync_status==='confirmed' && e.receipt_id.startsWith('attendance-')))()");
         assert.equal((await page.evaluate('events()')).length, 1);
         await page.close();

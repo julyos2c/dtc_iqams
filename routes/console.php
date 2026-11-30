@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schedule;
 use App\Services\ScannerCoverage;
 
 Artisan::command('scanner:invalidate-attendance-policy', function () {
-    if (!\App\Services\OperationalAttendance::enabled()) return 1;
+    if (!\App\Services\ScannerDeployment::existingOperations()) return 1;
     DB::transaction(function () {
         $state = DB::table('scanner_history_state')->where('id',1);
         $state->increment('revision');
@@ -50,3 +50,14 @@ Schedule::command('reports:prune-exports')
     ->daily()
     ->onOneServer()
     ->withoutOverlapping(15);
+Artisan::command('scanner:suspend-capture {approval}', function (string $approval) {
+    if (!\Illuminate\Support\Str::isUuid($approval)) return 1;
+    DB::transaction(function () use ($approval) {
+        DB::table('scanner_history_state')->where('id', 1)->lockForUpdate()->firstOrFail();
+        $inserted = DB::table('scanner_capture_suspensions')->insertOrIgnore([
+            'approval_id' => $approval, 'cutoff_ms' => now()->getTimestampMs(),
+        ]);
+        if ($inserted) app(\App\Services\AuditLogger::class)->record('scanner.capture_suspended', null, ['approval_id'=>$approval]);
+    });
+    return 0;
+})->purpose('Permanently close a deployment approval to new captures and retain its recovery cutoff');

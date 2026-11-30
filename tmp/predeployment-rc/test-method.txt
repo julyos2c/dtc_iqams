@@ -1,0 +1,63 @@
+    public function test_production_signed_capture_suspension_and_scoped_recovery(): void
+    {
+        $this->login();
+        $origin = 'https://trial.example.test';
+        $live = $origin.'/attendance-scanner/operational/';
+        $approval = (string) Str::uuid();
+        $terminal = ScannerTerminal::sole()->id;
+        $file = tempnam(sys_get_temp_dir(), 'scanner-test-');
+        $options = ['private_key_bits' => 2048];
+        $openssl = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+        if (is_file($openssl)) $options['config'] = $openssl;
+        $issuer = openssl_pkey_new($options);
+        $grant = ['id'=>$approval, 'origin'=>$origin, 'release'=>'isolated-test', 'terminal'=>$terminal,
+            'approver'=>'test-operator', 'starts'=>now()->timestamp-2, 'capture_until'=>now()->timestamp+120,
+            'recover_until'=>now()->timestamp+600];
+        $publish = function (array $document) use ($issuer, $file) {
+            $payload = json_encode($document, JSON_THROW_ON_ERROR);
+            openssl_sign($payload, $signature, $issuer, OPENSSL_ALGO_SHA256);
+            file_put_contents($file, json_encode(['payload'=>$payload, 'signature'=>base64_encode($signature)]));
+        };
+        config(['app.url'=>$origin, 'scanner_deployment.release'=>'isolated-test',
+            'scanner_deployment.public_key'=>openssl_pkey_get_details($issuer)['key'], 'scanner_deployment.approval_file'=>$file]);
+        $this->app->instance('env', 'production');
+        $token = Str::random(40);
+        $this->withSession(['_token'=>$token])->withHeader('X-CSRF-TOKEN', $token);
+        try {
+            $this->postJson($live.'challenge', ['purpose'=>'lease'])->assertNotFound();
+            $publish(array_replace($grant, ['terminal'=>$terminal+1]));
+            $this->postJson($live.'challenge', ['purpose'=>'lease'])->assertNotFound();
+            $publish($grant);
+            $pem = openssl_pkey_get_details($this->key)['key'];
+            $body = ['public_key'=>preg_replace('/-----[^-]+-----|\s+/', '', $pem)];
+            $this->signed('pair', $body, prefix:$live)->assertForbidden();
+            config(['attendance.operational_sync'=>true]);
+            $this->postJson($origin.self::URL.'challenge', ['purpose'=>'pair'])->assertNotFound();
+            $this->signed('pair', $body, true, $live)->assertForbidden();
+            $device = $this->signed('pair', $body, prefix:$live)->assertOk()->json('device');
+            $lease = $this->signed('lease', ['device'=>$device, 'clock_id'=>$this->clock], prefix:$live)->assertOk()->json();
+            $this->assertSame($grant['capture_until'], $lease['expires_at']);
+            $args = ['device'=>$device, 'session_id'=>$lease['offline_session_id']];
+            $event = $this->event(1);
+            $event['qr_code'] = 'UNASSIGNED-TEST-CARD';
+            $this->travel(2)->seconds();
+            $this->artisan('scanner:suspend-capture', ['approval'=>$approval])->assertSuccessful();
+            config(['attendance.operational_sync'=>false]);
+            $this->signed('lease', ['device'=>$device,'clock_id'=>$this->clock], prefix:$live)->assertForbidden();
+            $this->getJson($origin.'/attendance-scanner/station-context')->assertOk()->assertJsonPath('capture_enabled',false);
+            $this->signed('sync', $args+['events'=>[$event]], prefix:$live)->assertOk()->assertJsonPath('receipts.0.status','rejected');
+            $this->travel(2)->seconds();
+            $after = $this->event(2);
+            $after['qr_code'] = $event['qr_code'];
+            $this->signed('sync', $args+['events'=>[$after]], prefix:$live)->assertOk()->assertJsonPath('receipts.0.reason','capture_suspended');
+            $this->signed('checkpoint', $args+['watermark'=>2], prefix:$live)->assertOk()->assertJsonPath('verified',false);
+            $this->getJson($origin.'/scanner-security/offline-sessions/'.$args['session_id'])->assertOk();
+            file_put_contents($file, '{}');
+            $this->postJson($live.'challenge', ['purpose'=>'sync'])->assertNotFound();
+            $this->getJson($origin.'/scanner-security/offline-sessions/'.$args['session_id'])->assertOk();
+        } finally {
+            unlink($file);
+            $this->app->instance('env','testing');
+        }
+    }
+

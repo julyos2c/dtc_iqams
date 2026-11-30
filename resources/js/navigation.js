@@ -29,5 +29,15 @@ export function installNavigationFeedback(win, doc, loader) {
         }
     });
 
+    const cancel = () => {
+        loader.stop();
+        win.dispatchEvent(new Event('iqams:navigation-cancelled'));
+    };
+    win.navigation?.addEventListener('navigate', event => {
+        event.signal.addEventListener('abort', cancel, { once: true });
+    });
+    doc.addEventListener('keydown', event => {
+        if (event.key === 'Escape') cancel();
+    });
     win.addEventListener('pageshow', () => loader.stop());
 }

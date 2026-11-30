@@ -91,6 +91,71 @@ class DailyPersonnelAttendanceReportTest extends TestCase
             ->assertDontSee('2026-09-01')->assertSee('window.print()', false);
     }
 
+    public function test_monthly_dtr_uses_elapsed_days_and_exports_one_page_per_person(): void
+    {
+        $this->travelTo(Carbon::parse('2026-08-10 15:00', 'Asia/Manila'));
+        $admin = $this->user('admin');
+        $staff = $this->staff('Alexandra Maria Esperanza Beatriz', 'De Los Santos Villanueva');
+        $other = $this->instructor('Marco', 'Santos');
+        $staff->forceFill(['created_at' => '2024-01-01'])->save();
+        $other->forceFill(['created_at' => '2024-01-01'])->save();
+        foreach (['morning_in'=>'08:15', 'lunch_out'=>'12:00', 'afternoon_in'=>'12:55', 'final_out'=>'17:00'] as $period => $time) {
+            $this->log($staff->user, $period, str_ends_with($period, '_in') ? 'time_in' : 'time_out',
+                Carbon::parse('2026-08-03 '.$time), $period === 'morning_in' ? 'late' : 'on_time');
+        }
+        $this->log($staff->user, 'morning_in', 'time_in', Carbon::parse('2026-08-04 07:50'));
+        \App\Models\LeaveRequest::create(['user_id'=>$staff->user_id, 'leave_type'=>'sick', 'status'=>'approved',
+            'reason'=>'Medical leave', 'start_date'=>'2026-08-05', 'end_date'=>'2026-08-05']);
+
+        $reports = app(PersonnelAttendanceReportService::class);
+        $filter = ['personnel_id' => $staff->user_id];
+        foreach (['2025-02'=>28, '2024-02'=>29, '2026-04'=>30, '2026-08'=>31] as $month => $count) {
+            $result = $reports->getMonthlyReport(Carbon::parse($month.'-01'), $filter);
+            $this->assertCount($count, $result['sheets']->sole()['days']);
+        }
+        $totals = $result['sheets']->sole()['totals'];
+        foreach (['workingDays'=>6, 'presentDays'=>1, 'lateCount'=>1, 'incompleteCount'=>1,
+            'absentDays'=>2, 'leaveDays'=>1, 'excludedDays'=>4] as $key => $count) {
+            $this->assertSame($count, $totals[$key], $key);
+        }
+        $html = view('reports.daily-personnel._monthly', $result)->render();
+        $this->assertStringContainsString('8:15 AM', $html);
+        $this->assertMatchesRegularExpression('/2026-08-11.*?<td><\/td>\s*<\/tr>/s', $html);
+
+        Queue::fake();
+        $disk = Storage::fake('local');
+        $params = ['period'=>'monthly', 'month'=>'2026-08', 'format'=>'pdf'];
+        $url = route('admin.reports.daily-personnel.exports.store');
+        $this->actingAs($staff->user)->postJson($url, $params)->assertForbidden();
+        foreach ([1 => $filter, 2 => []] as $pages => $filters) {
+            $response = $this->actingAs($admin)->postJson($url, $params + $filters)->assertStatus(202);
+            $export = ReportExport::findOrFail($response->json('id'));
+            (new GenerateDailyPersonnelExport($export->id))->handle($reports, app(DailyPersonnelAttendanceExportService::class));
+            $export->refresh();
+            $this->assertSame('monthly-dtr-2026-08.pdf', $export->filename);
+            $this->assertSame($pages, preg_match_all('/\/Type\s*\/Page\b/', $disk->get($export->path)));
+        }
+    }
+
+    public function test_completed_february_counts_each_scheduled_day_once(): void
+    {
+        $this->travelTo(Carbon::parse('2025-03-01'));
+        $staff = $this->staff('Ana', 'Santos');
+        $staff->forceFill(['created_at' => '2025-01-01'])->save();
+        $month = Carbon::parse('2025-02-01');
+        for ($date = $month->copy(); $date->month === 2; $date->addDay()) {
+            if ($date->isWeekend()) continue;
+            foreach (['morning_in' => 8, 'lunch_out' => 12, 'afternoon_in' => 13, 'final_out' => 17] as $period => $hour) {
+                $this->log($staff->user, $period, str_ends_with($period, '_in') ? 'time_in' : 'time_out', $date->copy()->setHour($hour));
+            }
+        }
+        $sheet = app(PersonnelAttendanceReportService::class)->getMonthlyReport($month)['sheets']->sole();
+        $this->assertSame(20, $sheet['totals']['workingDays']);
+        $this->assertSame(20, $sheet['totals']['presentDays']);
+        $this->assertSame(8, $sheet['totals']['excludedDays']);
+        $this->assertSame(0, $sheet['totals']['absentDays']);
+    }
+
     public function test_combined_report_maps_actual_period_times_and_keeps_missing_values_blank(): void
     {
         $date = Carbon::parse('2026-08-30');
@@ -241,7 +306,7 @@ class DailyPersonnelAttendanceReportTest extends TestCase
 
         $response->assertOk()
             ->assertViewHas('rows', fn ($rows) => $rows->count() === 80)
-            ->assertSee('@page { size: A4 landscape;', false)
+            ->assertSee('@page { size: A4 portrait;', false)
             ->assertSee('class="no-print', false)
             ->assertSee('Prepared by:')
             ->assertSee('Checked by:');

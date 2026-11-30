@@ -44,6 +44,53 @@ class RecurringScheduleUpdateTest extends TestCase
         $this->otherInstructor = $this->instructor($department, 'INS-002');
     }
 
+    public function test_schedule_import_previews_conflicts_and_groups_ready_days(): void
+    {
+        $this->group(['sunday'], ['start_time' => '23:00', 'end_time' => '01:00']);
+        $this->actingAs($this->admin)->get(route('schedules.import'))->assertOk();
+        $template = $this->get(route('schedules.import.template'))->assertDownload('schedule-import-template.xlsx');
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('schedule.xlsx', $template->streamedContent());
+        $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($file->getPathname());
+        $this->assertSame('SubjectCodes', $book->getActiveSheet()->getCell('A101')->getDataValidation()->getFormula1());
+        foreach (['B' => 'EmployeeNumbers', 'C' => 'ScheduleSections', 'G' => 'ScheduleRooms'] as $column => $range) {
+            $this->assertSame($range, $book->getActiveSheet()->getCell($column.'101')->getDataValidation()->getFormula1());
+        }
+        $this->assertSame('INS-001', $book->getSheetByName('Instructors')->getCell('A2')->getValue());
+        $this->assertSame('A', $book->getSheetByName('Sections')->getCell('A2')->getValue());
+        $this->assertSame('Room 101', $book->getSheetByName('Rooms')->getCell('A2')->getValue());
+        $this->assertFalse($book->getActiveSheet()->getCell('G2')->getDataValidation()->getShowErrorMessage());
+        $this->assertSame('IT101', $book->getSheetByName('Subjects')->getCell('A2')->getValue());
+        $this->assertSame($this->subject->subject_name, $book->getSheetByName('Subjects')->getCell('B2')->getValue());
+        $days = $book->getActiveSheet()->getCell('D101')->getDataValidation();
+        $this->assertSame('list', $days->getType());
+        $this->assertSame('ScheduleDays', $days->getFormula1());
+        $this->assertTrue($days->getShowDropDown());
+        foreach (['E2', 'F101'] as $cell) {
+            $hint = $book->getActiveSheet()->getCell($cell)->getDataValidation();
+            $this->assertTrue($hint->getShowInputMessage());
+            $this->assertStringContainsString('hour first', $hint->getPrompt());
+        }
+        $this->assertSame(127, $book->getSheetByName('Day options')->getHighestDataRow());
+        $book->getActiveSheet()->fromArray([
+            ['IT101', 'INS-001', 'A', 'Monday, Friday', '08:00', '09:00', 'Room 1'],
+            ['IT102', 'INS-002', 'B', 'Friday', '08:30', '09:30', 'room 1'],
+            ['IT101', 'INS-001', 'A', 'Monday', '12:30 AM', '1:00 AM', 'Room 2'],
+            ['IT101', 'INS-001', 'A', 'Monday', 0.5, '2:05 PM', 'Room 1'],
+        ], null, 'A2');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($file->getPathname());
+        $preview = $this->post(route('schedules.import.preview'), ['file' => $file])
+            ->assertOk()->assertViewHas('count', 2)->assertSee('Room conflicts with workbook row 2')
+            ->assertSee('Instructor conflicts with an existing schedule')->assertSee('12:00 PM')->assertSee('2:05 PM');
+        $this->assertDatabaseCount('schedules', 1);
+        $payload = ['token' => $preview->viewData('token')];
+        $this->post(route('schedules.import.confirm'), $payload)->assertRedirect(route('schedules.index'));
+        $this->assertDatabaseCount('schedules', 4);
+        $this->assertDatabaseHas('schedules', ['room' => 'Room 1', 'start_time' => '12:00', 'end_time' => '14:05']);
+        $this->assertSame(1, Schedule::where('room', 'Room 1')->where('start_time', '08:00')
+            ->distinct()->count('recurring_schedule_group_id'));
+        $this->post(route('schedules.import.confirm'), $payload)->assertSessionHasErrors('file');
+    }
+
     public function test_mwf_edit_updates_every_member_and_preserves_days(): void
     {
         $group = $this->group(['monday', 'wednesday', 'friday']);

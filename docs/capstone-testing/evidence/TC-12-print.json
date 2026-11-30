@@ -1,0 +1,17 @@
+[
+  {
+    "count": 1,
+    "identifiers": [
+      "Employee ID: EMP-001"
+    ],
+    "qr_images": 1
+  },
+  {
+    "count": 2,
+    "identifiers": [
+      "Employee ID: EMP-001",
+      "Employee ID: EMP-002"
+    ],
+    "qr_images": 2
+  }
+]

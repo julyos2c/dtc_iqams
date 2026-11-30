@@ -127,6 +127,12 @@ class QrAttendanceService
         }
         $scanKey = implode(':', ['student', $user->id, $schedule->id, $scannedAt->toDateString()]);
 
+        if ($beforeCorrection && AttendanceLog::where('user_id', $user->id)->where('schedule_id', $schedule->id)
+            ->whereBetween('scan_time', [$occurrence->opensAt, $occurrence->endsAt])
+            ->protectedFromOfflineScan()->lockForUpdate()->first()) {
+            throw new OfflineAttendanceReview('manual_record_conflict');
+        }
+
         $existing = AttendanceLog::canonical()->where(function ($query) use ($scanKey, $user, $schedule, $occurrence) {
             $query->where('scan_key', $scanKey)
                 ->orWhere(fn ($query) => $query->where('user_id', $user->id)
@@ -212,6 +218,10 @@ class QrAttendanceService
     private function recordEvent(User $user, SchoolEvent $event, Carbon $scannedAt, ?string $location, ?\Closure $beforeCorrection): AttendanceLog
     {
         $scanKey = "event:{$user->id}:{$event->id}";
+        if ($beforeCorrection && AttendanceLog::where('user_id', $user->id)->where('school_event_id', $event->id)
+            ->protectedFromOfflineScan()->lockForUpdate()->first()) {
+            throw new OfflineAttendanceReview('manual_record_conflict');
+        }
         if ($beforeCorrection && AttendanceLog::canonical()->where('user_id',$user->id)
             ->where('school_event_id',$event->id)->whereNotNull('schedule_id')
             ->where('integrity_key',hash('sha256', "event|{$user->id}|{$event->id}|time_in"))->lockForUpdate()->first()) {

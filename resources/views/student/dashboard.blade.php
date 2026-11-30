@@ -31,8 +31,8 @@
                 <div x-show="active" x-cloak
                     class="pointer-events-none absolute right-8 top-2 z-10 rounded-lg bg-slate-900 px-2 py-1 text-xs font-semibold text-white"
                     x-text="active ? `${active.label}: ${active.attended} of ${active.scheduled} attended (${format(active.percentage)})` : ''"></div>
-                <div x-show="points.length" x-cloak class="h-[300px] w-full overflow-hidden"><svg class="block h-full w-full" viewBox="0 0 760 300"
-                            preserveAspectRatio="none"
+                <div x-show="points.length" x-cloak class="h-[300px] w-full overflow-hidden"><svg class="block h-full w-full" x-ref="chart" :viewBox="`0 0 ${width} 300`"
+                            preserveAspectRatio="xMidYMid meet"
                             role="img" aria-labelledby="attendance-chart-title attendance-chart-description">
                             <title id="attendance-chart-title">Attendance rate over time</title>
                             <desc id="attendance-chart-description">Attendance percentage by period with a 75 percent
@@ -44,8 +44,8 @@
                                     <stop offset="1" stop-color="#10b981" stop-opacity=".02" />
                                 </linearGradient>
                             </defs><g data-chart-grid></g>
-                            <line x1="58" :y1="y(target)" x2="730" :y2="y(target)"
-                                stroke="#f59e0b" stroke-dasharray="6 4" /><text x="728" :y="y(target) - 10"
+                            <line x1="58" :y1="y(target)" :x2="width - 30" :y2="y(target)"
+                                stroke="#f59e0b" stroke-dasharray="6 4" /><text :x="width - 32" :y="y(target) - 10"
                                 text-anchor="end" fill="#f59e0b" font-size="12"
                                 x-text="`${target}% (passing rate)`"></text>
                             <polygon :points="areaPoints" fill="url(#studentAttendanceFill)"></polygon>

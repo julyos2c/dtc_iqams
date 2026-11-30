@@ -3,7 +3,7 @@
 
 {{-- Logo + system name --}}
 <div class="flex h-20 shrink-0 items-center border-b border-gray-200 px-4"
-    @if ($collapsible) :class="sidebarCollapsed ? 'justify-center' : 'justify-between'" @else class="justify-between" @endif>
+    @if ($collapsible) :class="{ 'justify-center': sidebarCollapsed }" @endif>
     <a href="{{ route('dashboard') }}" class="flex items-center gap-2 min-w-0"
         aria-label="{{ config('app.name', 'IQAMS') }} home">
         <x-application-logo class="h-8 w-8 fill-current text-indigo-600 shrink-0" />
@@ -14,24 +14,7 @@
                 class="font-semibold text-gray-800 truncate">{{ config('app.name', 'IQAMS') }}</span>
         @endif
     </a>
-
-    @if ($collapsible)
-        <button @click="sidebarCollapsed = !sidebarCollapsed" x-show="!sidebarCollapsed" x-cloak type="button"
-            class="p-1.5 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
-            :aria-label="sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
-            <x-heroicon-o-chevron-double-left class="w-5 h-5" aria-hidden="true" />
-        </button>
-    @endif
 </div>
-
-{{-- Expand button, shown only as a centered icon when collapsed --}}
-@if ($collapsible)
-    <button @click="sidebarCollapsed = !sidebarCollapsed" x-show="sidebarCollapsed" x-cloak type="button"
-        class="mx-auto mt-2 p-1.5 rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        aria-label="Expand sidebar">
-        <x-heroicon-o-chevron-double-right class="w-5 h-5" aria-hidden="true" />
-    </button>
-@endif
 
 {{-- Navigation links --}}
 <nav data-sidebar-nav class="app-sidebar-nav flex-1 overflow-y-auto px-2 py-4 space-y-1" aria-label="Sidebar">
@@ -82,17 +65,6 @@
             </x-slot>
         </x-sidebar-link>
 
-        @php($pendingCancellations = \App\Models\ClassCancellationRequest::where('status', 'pending')->count())
-        <x-sidebar-link :href="route('admin.class-cancellations.index')" :active="request()->routeIs('admin.class-cancellations.*')" :collapsible="$collapsible" label="Class Cancellations">
-            <x-slot name="icon">
-                <x-heroicon-o-calendar class="h-5 w-5 shrink-0" />
-            </x-slot>
-            @if ($pendingCancellations)
-                <x-slot name="badge">
-                    <span class="grid min-h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white" aria-label="{{ $pendingCancellations }} pending class cancellation requests">{{ $pendingCancellations > 99 ? '99+' : $pendingCancellations }}</span>
-                </x-slot>
-            @endif
-        </x-sidebar-link>
 
         <x-sidebar-link :href="route('attendance-logs.index')" :active="request()->routeIs('attendance-logs.*')" :collapsible="$collapsible" label="Attendance Logs">
             <x-slot name="icon">
@@ -171,11 +143,35 @@
                 <x-heroicon-o-calendar class="w-5 h-5 shrink-0" aria-hidden="true" />
             </x-slot>
         </x-sidebar-link>
+        @php($pendingCancellations = \App\Models\ClassCancellationRequest::where('status', 'pending')->count())
+        <x-sidebar-link :href="route('admin.class-cancellations.index')" :active="request()->routeIs('admin.class-cancellations.*')" :collapsible="$collapsible" label="Class Cancellations">
+            <x-slot name="icon">
+                <x-heroicon-o-x-circle class="h-5 w-5 shrink-0" aria-hidden="true" />
+            </x-slot>
+            @if ($pendingCancellations)
+                <x-slot name="badge">
+                    <span class="grid min-h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white" aria-label="{{ $pendingCancellations }} pending class cancellation requests">{{ $pendingCancellations > 99 ? '99+' : $pendingCancellations }}</span>
+                </x-slot>
+            @endif
+        </x-sidebar-link>
         <div class="px-3 pt-5 pb-2" @if ($collapsible) x-show="!sidebarCollapsed" x-cloak @endif>
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Administrative Management</p>
         </div>
-        <x-sidebar-link :href="route('admin.leave-requests.index')" :active="request()->routeIs('admin.leave-requests.*')" :collapsible="$collapsible" label="Leave Requests">
-            <x-slot name="icon"><x-heroicon-o-bookmark class="w-5 h-5" /></x-slot>
+        @php($pendingLeaves = \App\Models\LeaveRequest::pendingCount())
+        <x-sidebar-link :href="route('admin.leave-requests.index')" :active="request()->routeIs('admin.leave-requests.*')" :collapsible="$collapsible" label="Leave Requests"
+            x-data="{ pending: {{ $pendingLeaves }} }" x-on:pending-leaves.window="pending = $event.detail"
+            aria-label="Leave Requests, {{ $pendingLeaves }} pending" x-bind:aria-label="'Leave Requests, ' + pending + ' pending'">
+            <x-slot name="icon">
+                <span class="relative shrink-0">
+                    <x-heroicon-o-bookmark class="w-5 h-5" />
+                    @if($collapsible)
+                        <span x-show="sidebarCollapsed && pending > 0" x-cloak class="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-600"></span>
+                    @endif
+                </span>
+            </x-slot>
+            <x-slot name="badge">
+                <span x-show="pending > 0" x-cloak x-text="pending > 99 ? '99+' : pending" class="grid min-h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white"></span>
+            </x-slot>
         </x-sidebar-link>
         <x-sidebar-link :href="route('school-events.index')" :active="request()->routeIs('school-events.*')" :collapsible="$collapsible" label="School Events">
             <x-slot name="icon"><x-heroicon-o-calendar-days class="h-5 w-5" /></x-slot>
@@ -192,8 +188,20 @@
         <div class="px-3 pt-5 pb-2" @if ($collapsible) x-show="!sidebarCollapsed" x-cloak @endif>
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Security Management</p>
         </div>
-        <x-sidebar-link :href="route('scanner-security.index')" :active="request()->routeIs('scanner-security.*')" :collapsible="$collapsible" label="Scanner Security">
-            <x-slot name="icon"><x-heroicon-o-shield-check class="h-5 w-5" /></x-slot>
+        @php($openSecurityFlags = \App\Models\SecurityFlag::where('status', 'open')->count())
+        <x-sidebar-link :href="route('scanner-security.index')" :active="request()->routeIs('scanner-security.*')" :collapsible="$collapsible" label="Scanner Security" data-security-link aria-label="Scanner Security, {{ $openSecurityFlags }} open security flags">
+            <x-slot name="icon">
+                <span class="relative shrink-0">
+                    <x-heroicon-o-shield-check class="h-5 w-5" />
+                    @if ($collapsible)
+                        <span data-security-dot @style(['visibility:hidden' => !$openSecurityFlags]) x-show="sidebarCollapsed" x-cloak class="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-600"></span>
+                    @endif
+                </span>
+            </x-slot>
+
+                <x-slot name="badge">
+                    <span data-security-count @style(['display:none' => !$openSecurityFlags]) class="grid min-h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">{{ $openSecurityFlags > 99 ? '99+' : $openSecurityFlags }}</span>
+                </x-slot>
         </x-sidebar-link>
         @can('view-audit-logs')
             <x-sidebar-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')" :collapsible="$collapsible" label="Audit Logs">
@@ -203,74 +211,10 @@
     @endif
 </nav>
 
-{{-- User info + logout footer --}}
-{{-- User menu: click avatar/name to reveal Profile + Logout --}}
-<div class="border-t border-gray-200 p-3 shrink-0" x-data="{ userMenuOpen: false }">
-    <button type="button" @click="userMenuOpen = !userMenuOpen"
-        class="w-full flex items-center gap-3 px-1 py-2 rounded-md hover:bg-gray-50 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-        @if ($collapsible) :class="sidebarCollapsed ? 'justify-center' : ''" @endif
-        aria-label="Open user menu" :aria-expanded="userMenuOpen">
-        @if (Auth::user()->avatar_url)
-            <img loading="lazy" width="32" height="32" src="{{ Auth::user()->avatar_thumbnail_url }}"
-                alt="" class="w-8 h-8 rounded-full object-cover shrink-0">
-        @else
-            <div
-                class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-medium shrink-0">
-                {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
-            </div>
-        @endif
-
-        @if (!$collapsible)
-            <div class="min-w-0 text-left flex-1">
-                <div class="text-sm font-medium text-gray-800 truncate">{{ Auth::user()->name }}</div>
-                <div class="text-xs text-gray-400 truncate">{{ ucfirst($roleName ?? 'No role') }}</div>
-            </div>
-            <x-heroicon-o-chevron-down class="w-4 h-4 text-gray-400 shrink-0 transition-transform"
-                x-bind:class="userMenuOpen ? 'rotate-180' : ''" aria-hidden="true" />
-        @else
-            <div x-show="!sidebarCollapsed" x-cloak class="min-w-0 text-left flex-1">
-                <div class="text-sm font-medium text-gray-800 truncate">{{ Auth::user()->name }}</div>
-                <div class="text-xs text-gray-400 truncate">{{ ucfirst($roleName ?? 'No role') }}</div>
-            </div>
-            <x-heroicon-o-chevron-down x-show="!sidebarCollapsed" x-cloak
-                class="w-4 h-4 text-gray-400 shrink-0 transition-transform"
-                x-bind:class="userMenuOpen ? 'rotate-180' : ''" aria-hidden="true" />
-        @endif
-    </button>
-
-    <div x-show="userMenuOpen" x-cloak x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0" class="mt-1 space-y-1">
-        <x-sidebar-link :href="route($roleName === 'admin' ? 'profile.edit' : 'my-profile.edit')" :active="request()->routeIs($roleName === 'admin' ? 'profile.edit' : 'my-profile.edit')" :collapsible="$collapsible" label="Profile">
-            <x-slot name="icon">
-                <x-heroicon-o-user class="w-5 h-5 shrink-0" aria-hidden="true" />
-            </x-slot>
-        </x-sidebar-link>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <div class="relative group">
-                <button type="submit"
-                    class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                    @if ($collapsible) :class="sidebarCollapsed ? 'justify-center' : ''" @endif
-                    aria-label="Log out">
-                    <x-heroicon-o-arrow-right-start-on-rectangle class="w-5 h-5 shrink-0" aria-hidden="true" />
-                    @if (!$collapsible)
-                        <span>Log Out</span>
-                    @else
-                        <span x-show="!sidebarCollapsed" x-cloak>Log Out</span>
-                    @endif
-                </button>
-
-                @if ($collapsible)
-                    <span x-show="sidebarCollapsed" x-cloak
-                        class="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                        role="tooltip">
-                        Log Out
-                    </span>
-                @endif
-            </div>
-        </form>
+@if ($roleName === 'admin')
+    <div class="shrink-0 border-t border-gray-200 p-3">
+        <x-sidebar-logout :collapsible="$collapsible" />
     </div>
-</div>
+@else
+    <x-user-menu :role-name="$roleName" :collapsible="$collapsible" />
+@endif

@@ -1,0 +1,4 @@
+Observed immediately before focused testing:
+Branch: feature/update tracking origin/feature/update
+Commit: 7f5be61a355f11c3f400c2ac559143984aa122f6
+Working tree: dirty. `git status --short --branch` showed many pre-existing modified tracked files, one deleted tracked job, and many untracked application/test/docs/output files and directories. The command output was truncated by the tool and was not fully archived at that point; this note records the observed state without reconstructing the missing lines.

@@ -1,6 +1,6 @@
 <x-instructor-layout title="Student Excuse Requests">
     <div class="mx-auto max-w-5xl">
-        <div class="mb-6"><p class="text-xs font-bold uppercase tracking-wider text-blue-700">Attendance review</p><h2 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Student excuse requests</h2><p class="mt-1 text-sm text-slate-500">Review requests for your classes and provide a decision for each absence.</p></div>
+        <p class="mb-6 text-sm text-slate-500">Review requests for your classes and provide a decision for each absence.</p>
         @if ($errors->any()) <div role="alert" class="mb-5 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"><p class="font-bold">Unable to complete review</p><ul class="mt-1 list-inside list-disc">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div> @endif
         <div class="space-y-4">@forelse($decisions as $decision)
             @php

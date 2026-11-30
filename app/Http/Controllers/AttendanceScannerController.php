@@ -24,7 +24,7 @@ class AttendanceScannerController extends Controller
         $terminals = ScannerTerminal::where('is_active', true)->orderBy('name')->get(['id', 'name', 'location']);
         $terminal = $terminals->firstWhere('id', (int) $request->session()->get('scanner_terminal_id'));
 
-        if ($terminal && \App\Services\OperationalAttendance::enabled()) return redirect()->route('attendance-scanner.station');
+        if ($terminal && \App\Services\ScannerDeployment::capture($terminal->id)) return redirect()->route('attendance-scanner.station');
         if ($terminal && $this->previewEnabled()) {
             return redirect()->route('attendance-scanner.preview');
         }
@@ -39,7 +39,7 @@ class AttendanceScannerController extends Controller
 
     public function preview(Request $request): BinaryFileResponse
     {
-        abort_unless($request->routeIs('attendance-scanner.station') ? \App\Services\OperationalAttendance::enabled() : $this->previewEnabled(), 404);
+        abort_unless($request->routeIs('attendance-scanner.station') ? \App\Services\ScannerDeployment::station($request->attributes->get('scanner_terminal')->id) : $this->previewEnabled(), 404);
 
         return response()->file(public_path('scanner-preview/shell.html'), [
             'Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'private, no-store',
@@ -49,11 +49,12 @@ class AttendanceScannerController extends Controller
     public function previewContext(Request $request): JsonResponse
     {
         $operational = $request->is('attendance-scanner/station-context');
-        abort_unless($operational ? \App\Services\OperationalAttendance::enabled() : $this->previewEnabled(), 404);
+        abort_unless($operational ? \App\Services\ScannerDeployment::station($request->attributes->get('scanner_terminal')->id) : $this->previewEnabled(), 404);
         $terminalId = $request->attributes->get('scanner_terminal')->getKey();
         if ($operational || config('attendance.rehearsal_sync')) {
             return response()->json([
                 'mode' => $operational ? 'operational' : 'rehearsal', 'terminal_id' => $terminalId, 'operator_id' => $request->user()->id, 'csrf' => csrf_token(),
+                'capture_enabled' => !$operational || \App\Services\ScannerDeployment::capture($terminalId),
                 'registered_device' => \Illuminate\Support\Facades\DB::table('scanner_devices')->where('terminal_id', $terminalId)->whereNull('revoked_at')->value('fingerprint'),
                 'heartbeat_seconds' => max(1, config('attendance.heartbeat_seconds')),
                 'batch_size' => max(1, min(25, config('attendance.batch_size'))),
@@ -174,14 +175,17 @@ class AttendanceScannerController extends Controller
             'student' => [
                 ['label' => 'Department', 'value' => $department?->department_name ?? $department?->department_code ?? 'Not assigned'],
                 ['label' => 'Course', 'value' => $user->student?->course?->course_name ?? 'Not assigned'],
+                ['label' => 'Year Level', 'value' => $user->student?->year_level ?? 'Not assigned'],
             ],
             'instructor' => [
                 ['label' => 'Department', 'value' => $department?->department_name ?? $department?->department_code ?? 'Not assigned'],
                 ['label' => 'Employee ID', 'value' => $user->instructor?->employee_no ?? 'Not assigned'],
+                ['label' => 'Role', 'value' => $role],
             ],
             default => [
                 ['label' => 'Office/Unit', 'value' => $officeUnit?->name ?? 'Not assigned'],
                 ['label' => 'Employee ID', 'value' => $user->nonTeachingStaff?->employee_no ?? 'Not assigned'],
+                ['label' => 'Role', 'value' => $role],
             ],
         };
 

@@ -37,6 +37,19 @@ class Phase5PerformanceOperationsTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
     }
 
+    public function test_online_absence_processing_before_offline_migrations(): void
+    {
+        [$schedule] = $this->scheduledStudents(2);
+        config(['attendance.operational_sync' => false]);
+        DB::table('migrations')->where('migration', '2026_11_24_000002_create_operational_attendance')->delete();
+        \Illuminate\Support\Facades\Schema::rename('scanner_offline_sessions', 'unavailable_sessions');
+        \Illuminate\Support\Facades\Schema::rename('scanner_history_state', 'unavailable_history');
+
+        $this->assertFalse(\App\Services\ScannerDeployment::existingOperations());
+        $this->assertSame(2, app(StudentAbsenceService::class)->markDue(Carbon::parse('2026-08-17 10:00:00', 'Asia/Manila')));
+        $this->assertSame(2, $schedule->attendanceLogs()->where('status', 'absent')->count());
+    }
+
     public function test_student_absences_use_bulk_eligibility_queries_and_remain_idempotent(): void
     {
         [$schedule, $students] = $this->scheduledStudents(2);

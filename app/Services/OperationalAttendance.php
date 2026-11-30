@@ -18,7 +18,12 @@ class OperationalAttendance
 
     public static function policyHash(): string
     {
-        return hash('sha256', json_encode([config('app.timezone'), config('attendance')], JSON_THROW_ON_ERROR));
+        $rules = config('attendance');
+        // Admission switches do not change attendance classification. Preserve existing local lease hashes.
+        if (app()->environment('production')) {
+            unset($rules['operational_sync'], $rules['scanner_queue_preview'], $rules['rehearsal_sync']);
+        }
+        return hash('sha256', json_encode([config('app.timezone'), $rules], JSON_THROW_ON_ERROR));
     }
 
     public static function historyMatches(object $lease, ?User $user = null): bool
@@ -74,8 +79,7 @@ class OperationalAttendance
                         $day = AttendanceLog::where('user_id', $user->id)->whereBetween('scan_time', [
                             $at->copy()->startOfDay(), $at->copy()->endOfDay(),
                         ]);
-                        if ($day->clone()->where(fn ($q) => $q->where('record_origin', 'admin')
-                            ->orWhereIn('record_state', ['void', 'voided', 'superseded']))->lockForUpdate()->first()) {
+                        if ($day->clone()->protectedFromOfflineScan()->lockForUpdate()->first()) {
                             throw new OfflineAttendanceReview('manual_record_conflict');
                         }
                         if ($user->isInstructor() || $user->isStaff()) {

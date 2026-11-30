@@ -42,6 +42,7 @@ async function probe() {
             return;
         }
         let next = null;
+        let recoveryOnly = false;
         if (response.ok && !response.redirected && response.headers.get('Content-Type')?.includes('application/json')) {
             const data = await response.json();
             const secureMode = data.mode === (operational ? 'operational' : 'rehearsal');
@@ -49,6 +50,7 @@ async function probe() {
             if (secureMode) {
                 heartbeatSeconds = data.heartbeat_seconds;
                 next = await transport.connect(data);
+                recoveryOnly = operational && data.capture_enabled === false;
             } else if (!operational && data.mode === 'preview' && Number.isSafeInteger(data.terminal_id) && data.offline_session_id && Number.isFinite(data.expires_at)) {
                 transport.pause();
                 next = { terminal_id: data.terminal_id, offline_session_id: data.offline_session_id,
@@ -56,9 +58,9 @@ async function probe() {
             }
         }
         session = next;
-        if (!session) transport.pause();
+        if (!session && !recoveryOnly) transport.pause();
         await context(db, session);
-        el('connection').textContent = session ? 'Online' : 'Authorization required';
+        el('connection').textContent = recoveryOnly ? 'Online ? recovery only' : session ? 'Online' : 'Authorization required';
     } catch (error) {
         if (error instanceof TypeError || error.name === 'TimeoutError' || error.status === 429 || error.status >= 500) {
             el('connection').textContent = 'Offline';

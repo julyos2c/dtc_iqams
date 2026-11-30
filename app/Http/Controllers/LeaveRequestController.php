@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LeaveRequest as LeaveRequestModel;
 use App\Models\User;
 use App\Notifications\LeaveRequestNotification;
+use App\Services\NotificationPreferences;
 use App\Services\AuditLogger;
 use App\Services\LeaveOverlapService;
 use App\Services\LeaveTransitionService;
@@ -72,7 +73,9 @@ class LeaveRequestController extends Controller
         app(AuditLogger::class)->record('leave.submitted', $leaveRequest, [], $request->user(), $request);
 
         if ($request->user()->isInstructor() || $request->user()->isStaff()) {
-            $request->user()->notify(new LeaveRequestNotification($leaveRequest, 'submitted'));
+            if (NotificationPreferences::enabled($request->user(), NotificationPreferences::LEAVE_RECEIPT)) {
+                $request->user()->notify(new LeaveRequestNotification($leaveRequest, 'submitted'));
+            }
             Notification::send(
                 User::whereHas('roles', fn ($query) => $query->where('name', 'admin')->where('guard_name', 'web'))->get(),
                 new LeaveRequestNotification($leaveRequest, 'submitted'),

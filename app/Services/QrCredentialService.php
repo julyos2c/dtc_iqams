@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\QrCredential;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -11,28 +12,24 @@ use Illuminate\Validation\ValidationException;
 
 class QrCredentialService
 {
-    public function issueIfMissing(User $user, ?User $administrator = null): ?QrCredential
-    {
-        return DB::transaction(function () use ($user, $administrator): ?QrCredential {
-            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
-
-            if ($lockedUser->qrCredentials()->exists()) {
-                return null;
-            }
-
-            return $this->issue($lockedUser, $administrator);
-        });
-    }
+    public const REASONS = ['Lost ID', 'Stolen ID', 'Damaged ID', 'Suspected Compromise', 'Other'];
 
     public function issue(User $user, ?User $administrator = null): QrCredential
     {
         return DB::transaction(function () use ($user, $administrator) {
-        $user = User::query()->lockForUpdate()->findOrFail($user->id);
-        $this->assertEligible($user);
-        if ($user->qrCredentials()->where('status', 'active')->exists()) {
-            throw ValidationException::withMessages(['qr_code' => 'An active QR code already exists.']);
-        }
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->assertEligible($user);
+            if ($user->qrCredentials()->exists()) {
+                throw ValidationException::withMessages(['qr_code' => 'This account already has QR history. Use the existing card or request administrator replacement.']);
+            }
 
+            return $this->createCredential($user, $administrator);
+        }, 3);
+    }
+
+    /** The caller holds the target account lock and has authorized issuance. */
+    private function createCredential(User $user, ?User $administrator, ?Request $request = null): QrCredential
+    {
         do {
             $code = 'IQAMS-'.Str::random(43);
             $hash = hash('sha256', $code);
@@ -50,22 +47,22 @@ class QrCredentialService
         app(AuditLogger::class)->record('qr.issued', $user, [
             'status' => 'active',
             'issued_by' => $administrator?->id,
-        ], $administrator);
+        ], $administrator, $request);
 
         return $credential;
-        }, 3);
     }
 
     public function activeFor(User $user): QrCredential
     {
         return DB::transaction(function () use ($user) {
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->assertEligible($user);
             $active = $user->qrCredentials()->where('status', 'active')->first();
             if ($active) return $active;
             if ($user->qrCredentials()->exists()) {
                 throw ValidationException::withMessages(['qr_code' => 'Your QR code is revoked. Please contact the administrator.']);
             }
-            return $this->issue($user);
+            return $this->createCredential($user, null);
         }, 3);
     }
 
@@ -74,12 +71,17 @@ class QrCredentialService
         return Crypt::decryptString($credential->encrypted_code);
     }
 
-    public function regenerate(User $user, ?User $administrator = null): QrCredential
+    public function regenerate(User $user, User $administrator, string $reason, ?Request $request = null): QrCredential
     {
-        return DB::transaction(function () use ($user, $administrator) {
+        return DB::transaction(function () use ($user, $administrator, $reason, $request) {
+            $administrator = User::query()->lockForUpdate()->findOrFail($administrator->id);
+            abort_unless($administrator->isAccountActive() && $administrator->isAdmin(), 403);
+            if (!in_array($reason, self::REASONS, true)) {
+                throw ValidationException::withMessages(['reason' => 'Select a replacement reason.']);
+            }
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
             $this->assertEligible($lockedUser);
-            $this->retireLegacy($lockedUser, $administrator);
+            $legacy = $this->retireLegacy($lockedUser, $administrator, $reason);
 
             $activeCredentials = QrCredential::query()
                 ->where('user_id', $lockedUser->id)
@@ -94,23 +96,25 @@ class QrCredentialService
                         'status' => 'revoked',
                         'revoked_by' => $administrator?->id,
                         'revoked_at' => now(),
-                        'revocation_reason' => 'reissuance',
+                        'revocation_reason' => $reason,
                     ]);
 
                 app(AuditLogger::class)->record('qr.revoked', $lockedUser, [
                     'count' => $activeCredentials->count(),
-                    'reason' => 'reissuance', 'previous_status' => 'active', 'updated_status' => 'revoked',
-                ], $administrator);
+                    'reason' => $reason, 'previous_status' => 'active', 'updated_status' => 'revoked',
+                ], $administrator, $request);
             }
 
-            $replacement = $this->issue($lockedUser, $administrator);
+            $previousStatus = $activeCredentials->isNotEmpty() || $legacy ? 'active'
+                : ($lockedUser->qrCredentials()->exists() ? 'revoked' : 'unissued');
+            $replacement = $this->createCredential($lockedUser, $administrator, $request);
 
             app(AuditLogger::class)->record('qr.regenerated', $lockedUser, [
-                'reason' => 'reissuance', 'previous_status' => $activeCredentials->isNotEmpty() ? 'active' : 'revoked', 'updated_status' => 'active',
-            ], $administrator);
+                'reason' => $reason, 'previous_status' => $previousStatus, 'updated_status' => 'active',
+            ], $administrator, $request);
 
             return $replacement;
-        });
+        }, 3);
     }
 
     public function revoke(User $user, User $administrator, string $reason): void
@@ -119,6 +123,7 @@ class QrCredentialService
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
             $this->assertEligible($user);
             $legacy = $this->retireLegacy($user, $administrator, $reason);
+            $this->assertEligible($user);
             $active = $user->qrCredentials()->where('status', 'active')->lockForUpdate()->get();
             if ($active->isEmpty() && ! $legacy) {
                 throw ValidationException::withMessages(['qr_code' => 'There is no active QR code to revoke.']);

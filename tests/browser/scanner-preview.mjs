@@ -70,6 +70,13 @@ test('queue commits, retries and survives offline reload and browser restart', {
             };` + scan('TEST-retry'));
         await until(page, 'document.querySelector("#failure").textContent.includes("1 unsaved")');
         await count(3);
+        await page.evaluate(`window.quotaAttempted=false;
+            IDBObjectStore.prototype.add=function(){
+                quotaAttempted=true;
+                throw new DOMException('Synthetic quota failure','QuotaExceededError');
+            };document.querySelector("#retry").click()`);
+        await until(page, 'quotaAttempted && !document.querySelector("#retry").hidden && document.querySelector("#failure").textContent.includes("1 unsaved")');
+        await count(3);
         await page.evaluate('IDBObjectStore.prototype.add=original; document.querySelector("#retry").click()');
         await count(4);
         down = true;

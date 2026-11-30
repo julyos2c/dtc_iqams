@@ -55,6 +55,12 @@ class AttendanceLog extends Model
         });
     }
 
+    public function scopeProtectedFromOfflineScan($query)
+    {
+        return $query->where(fn ($rows) => $rows->where('record_origin', 'admin')
+            ->orWhereIn('record_state', ['void', 'voided', 'superseded']));
+    }
+
     public function scopeCanonical($query)
     {
         return $query->where(function ($query) {

@@ -1,0 +1,6 @@
+{
+    "workers": 2,
+    "same_credential": true,
+    "active_rows": 1,
+    "issuance_events": 1
+}

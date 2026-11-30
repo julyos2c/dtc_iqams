@@ -52,10 +52,15 @@
             <div data-repeatable-list class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div class="flex items-center justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:px-6">
                     <span class="text-sm font-medium text-gray-500">{{ $schedules->total() }} total</span>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                    <a href="{{ route('schedules.import') }}" class="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-indigo-200 bg-indigo-50 px-4 text-sm font-medium text-indigo-700 hover:bg-indigo-100">
+                        <x-heroicon-o-arrow-up-tray class="h-4 w-4" aria-hidden="true" /> Import Schedules
+                    </a>
                     <button @click="showCreateModal = true"
                         class="inline-flex items-center rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                         + Add Schedule
                     </button>
+                    </div>
                 </div>
 
                 <div class="overflow-x-auto">

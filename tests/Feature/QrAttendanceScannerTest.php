@@ -187,6 +187,25 @@ class QrAttendanceScannerTest extends TestCase
         $this->assertNotNull($day['events']['morning_in']);
     }
 
+    public function test_admin_can_record_a_missed_morning_time_in_as_late_before_lunch(): void
+    {
+        $user = $this->createPersonnel('instructor', 'INS-LATE-MANUAL');
+        $admin = $this->createUser(['role_id' => Role::firstOrCreate(['role_name' => 'admin'])->id, 'status' => 'active']);
+        $payload = ['user_id' => $user->id, 'attendance_type' => 'time_in', 'scan_time' => '2026-11-27 08:31:00'];
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+            ->post(route('attendance-logs.store'), $payload)->assertSessionHasNoErrors();
+        $log = AttendanceLog::where('user_id', $user->id)->sole();
+        $this->assertSame('late', $log->status);
+        $this->assertSame('late', $log->punctuality_status);
+        $this->assertSame('morning_in', $log->attendance_period);
+        $this->post(route('attendance-logs.store'), $payload)->assertSessionHasErrors('scan_time');
+        $this->patch(route('attendance-logs.update', $log), $payload + ['status_override' => 'present'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('late', $log->fresh()->status);
+        $payload['scan_time'] = '2026-11-27 11:30:00';
+        $this->patch(route('attendance-logs.update', $log), $payload)->assertSessionHasErrors('scan_time');
+    }
+
     public function test_manual_personnel_duplicate_period_is_rejected(): void
     {
         $user = $this->createPersonnel('staff', 'STAFF-MANUAL-DUP');

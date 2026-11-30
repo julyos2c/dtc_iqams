@@ -3,106 +3,9 @@
         <h2 class="text-xl font-semibold">Scanner Security</h2>
     </x-slot>
     <div class="space-y-8 p-6">
-        <section class="rounded-xl bg-white p-6 shadow">
-            <div class="flex items-start gap-3">
-                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
-                    <x-heroicon-o-document-chart-bar class="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold">Batch issue missing QR credentials</h3>
-                    <p class="mt-1 text-sm text-gray-500">This queues QR issuance for active users who do not currently have an
-                        active credential. Existing credentials are never replaced.</p>
-                </div>
-            </div>
-            <form method="POST" action="{{ route('scanner-security.qr.batch') }}" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
-                @csrf<select name="role" class="h-10 w-full rounded-lg border-slate-300 px-3 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All roles</option>
-                    <option value="student">Students</option>
-                    <option value="instructor">Teaching</option>
-                    <option value="staff">Non-teaching</option>
-                </select><select name="department_id" class="h-10 w-full rounded-lg border-slate-300 px-3 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All departments</option>
-                    @foreach ($departments as $department)
-                        <option value="{{ $department->id }}">{{ $department->department_code }} —
-                            {{ $department->department_name }}</option>
-                    @endforeach
-                </select>
-                <select name="office_unit_id" class="h-10 w-full rounded-lg border-slate-300 px-3 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All offices</option>
-                    @foreach ($officeUnits as $officeUnit)
-                        <option value="{{ $officeUnit->id }}">{{ $officeUnit->code }} — {{ $officeUnit->name }}</option>
-                    @endforeach
-                </select>
-                <select name="course_id" class="h-10 w-full rounded-lg border-slate-300 px-3 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All courses</option>
-                    @foreach ($courses as $course)
-                        <option value="{{ $course->id }}">{{ $course->course_code }} — {{ $course->course_name }}
-                        </option>
-                    @endforeach
-                </select>
-                <select name="section_id" class="h-10 w-full rounded-lg border-slate-300 px-3 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <option value="">All sections</option>
-                    @foreach ($sections as $section)
-                        <option value="{{ $section->id }}">{{ $section->section_name }}</option>
-                    @endforeach
-                </select>
-                <button type="submit"
-                    class="h-10 rounded-lg bg-indigo-600 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 md:col-start-5 md:justify-self-end">Queue batch
-                    issuance</button>
-            </form>
-        </section>
-        <section class="rounded-xl bg-white p-6 shadow">
-            <div class="flex items-start gap-3">
-                <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
-                    <x-heroicon-o-clipboard-document-list class="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold">QR batch activity</h3>
-                    <p class="mt-1 text-sm text-gray-500">Issued, skipped, and failed totals are retained in the audit log. QR
-                        values are never shown here.</p>
-                </div>
-            </div>
-            <div class="mt-5 overflow-x-auto rounded-lg border border-slate-200">
-                <table class="min-w-[800px] w-full text-sm">
-                    <colgroup>
-                        <col class="w-[18%]"><col class="w-[18%]"><col class="w-[30%]"><col class="w-[12%]"><col class="w-[12%]"><col class="w-[10%]">
-                    </colgroup>
-                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th class="whitespace-nowrap px-4 py-3">Time</th>
-                            <th class="px-4 py-3">Action</th>
-                            <th class="px-4 py-3">Administrator</th>
-                            <th class="px-4 py-3">Issued</th>
-                            <th class="px-4 py-3">Skipped</th>
-                            <th class="px-4 py-3">Failed</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-xs text-slate-700">
-                        @forelse($qrBatches as $batch)
-                            <tr class="border-t border-rose-100 bg-rose-50/30 align-top">
-                                <td class="whitespace-nowrap px-4 py-3.5">{{ $batch->created_at }}</td>
-                                <td class="px-4 py-3.5">
-                                    {{ $batch->action === 'qr.batch_completed' ? 'Completed' : 'Queued' }}</td>
-                                <td class="max-w-[240px] truncate px-4 py-3.5" title="{{ $batch->actor?->name ?? 'System' }}">{{ $batch->actor?->name ?? 'System' }}</td>
-                                <td class="px-4 py-3.5">{{ $batch->metadata['issued'] ?? '—' }}</td>
-                                <td class="px-4 py-3.5">{{ $batch->metadata['skipped'] ?? '—' }}</td>
-                                <td class="px-4 py-3.5">{{ $batch->metadata['failed'] ?? '—' }}</td>
-                        </tr>@empty<tr>
-                                <td colspan="6" class="px-4 py-8">
-                                    <div class="flex flex-col items-center justify-center text-center">
-                                        <div class="grid h-12 w-12 place-items-center rounded-full bg-indigo-50 text-indigo-600">
-                                            <x-heroicon-o-clipboard-document-list class="h-6 w-6" aria-hidden="true" />
-                                        </div>
-                                        <p class="mt-3 text-sm font-semibold text-slate-900">No QR batch activity yet.</p>
-                                        <p class="mt-1 text-sm text-slate-500">Activity will appear here once a batch is processed.</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        @if(\App\Services\ScannerDeployment::existingOperations())
+            <a class="font-semibold text-blue-700 underline" href="{{ route('scanner-security.monitor') }}">Offline attendance monitoring</a>
+        @endif
         <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" x-data="{ editTerminal: { id: null, name: '', location: '', is_active: true }, editingTerminal: false, closeTerminalEditor() { this.editTerminal = { id: null, name: '', location: '', is_active: true }; this.editingTerminal = false; } }">
             <div class="flex items-start gap-4 border-b border-slate-200 pb-5">
                 <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
@@ -113,8 +16,8 @@
             </div>
             <form method="POST" action="{{ route('scanner-security.terminals.store') }}" class="flex flex-col gap-4 border-b border-slate-200 py-5 md:flex-row" style="flex-wrap:nowrap;align-items:flex-end">
                 @csrf
-                <label class="min-w-0 flex-1 text-sm font-semibold text-slate-700">Terminal name<input name="name" placeholder="e.g. T-D4" required class="mt-2 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"></label>
-                <label class="min-w-0 flex-1 text-sm font-semibold text-slate-700">Trusted location<input name="location" placeholder="e.g. Main Building" required class="mt-2 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"></label>
+                <label class="min-w-0 flex-1 text-sm font-semibold text-slate-700">Terminal name<input name="name" placeholder="e.g. T-D4" required class="placeholder:font-normal mt-2 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"></label>
+                <label class="min-w-0 flex-1 text-sm font-semibold text-slate-700">Trusted location<input name="location" placeholder="e.g. Main Building" required class="placeholder:font-normal mt-2 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"></label>
                 <button class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700" style="margin-bottom:0"><span class="text-lg leading-none">+</span> Register terminal</button>
             </form>
             <div class="mt-5 overflow-x-auto rounded-lg border border-slate-200">
@@ -154,6 +57,14 @@
                 issue the replacement ID card afterward.</p>
             <form method="POST" x-data="{ user: '' }"
                 :action="'{{ url('scanner-security/users') }}/' + user + '/qr/regenerate'" class="mt-4 space-y-3">@csrf
+                <label>Replacement reason
+                    <select name="reason" required>
+                        <option value="">Select a reason</option>
+                        @foreach (\App\Services\QrCredentialService::REASONS as $reason)
+                            <option>{{ $reason }}</option>
+                        @endforeach
+                    </select>
+                </label>
                 <div class="min-w-0"><x-admin-lookup-field :endpoint="route('scanner-security.users')" name="user_id" model="user"
                         placeholder="Search active users by name..." empty-label="Select user" inline /></div><div class="flex justify-end gap-2"><button type="button" @click="user = ''; $el.form.reset()"
                     class="h-10 shrink-0 self-center whitespace-nowrap rounded border border-slate-300 bg-white px-4 text-center text-sm text-slate-700 hover:bg-slate-50">Cancel</button><button
@@ -163,52 +74,7 @@
                 </div>
             </form>
         </section>
-        <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div class="flex items-start justify-between gap-4 border-b border-slate-200 pb-5"><div class="flex items-start gap-3"><div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600"><x-heroicon-o-shield-check class="h-5 w-5" aria-hidden="true" /></div><div><h3 class="text-lg font-bold text-slate-900">Security Flags</h3><p class="mt-1 text-sm text-slate-500">View detected security events and manage scanner security status.</p></div></div><span class="inline-flex shrink-0 items-center gap-2 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600"><span class="h-2 w-2 rounded-full bg-rose-500"></span>{{ $flags->where('status', 'open')->count() }} active flag{{ $flags->where('status', 'open')->count() === 1 ? '' : 's' }}</span></div>
-            <div class="mt-4 overflow-x-auto rounded-lg border border-slate-200">
-                <table class="min-w-[1120px] w-full text-sm">
-                    @php($securityFlagHeaderClass = 'px-4 py-3 text-left align-middle text-xs font-semibold leading-5 tracking-normal text-slate-500')
-                    @php($securityFlagCellClass = 'px-4 py-4')
-                    <thead>
-                        <tr class="bg-slate-50 text-left text-xs font-semibold text-slate-500">
-                            <th class="{{ $securityFlagHeaderClass }}">Detected</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Severity</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Category</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Affected User</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Terminal</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Audit Reference</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Evidence</th>
-                            <th class="{{ $securityFlagHeaderClass }}">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="text-xs">
-                        @forelse($flags as $flag)
-                            <tr class="border-t">
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->detected_at }}</td>
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->severity }}</td>
-                                <td class="{{ $securityFlagCellClass }}">{{ str($flag->category)->replace('_', ' ')->title() }}</td>
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->user?->name ?? '—' }}</td>
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->scannerTerminal?->name ?? '—' }}</td>
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->attendance_scan_audit_id ? 'Audit #' . $flag->attendance_scan_audit_id : '—' }}
-                                </td>
-                                <td class="{{ $securityFlagCellClass }}">{{ $flag->evidence }}</td>
-                                <td class="{{ $securityFlagCellClass }}">
-                                    <form method="POST" action="{{ route('scanner-security.flags.update', $flag) }}" data-password-confirmation-required>
-                                        @csrf @method('PATCH')<select name="status" onchange="this.form.requestSubmit()" class="rounded-full border-0 bg-rose-50 py-1 pl-3 pr-8 text-xs font-semibold text-rose-600 shadow-none focus:ring-2 focus:ring-rose-200">
-                                            @foreach (['open', 'reviewed', 'confirmed', 'dismissed'] as $s)
-                                                <option @selected($flag->status === $s)>{{ $s }}</option>
-                                            @endforeach
-                                        </select>
-                                    </form>
-                                </td>
-                        </tr>@empty<tr>
-                                <td colspan="8" class="py-5 text-gray-500">No security flags.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>{{ $flags->links() }}
-        </section>
+        @include('scanner-security.flags')
         <section class="rounded-xl bg-white p-6 shadow">
             <div class="flex items-start gap-3 border-b border-slate-200 pb-5">
                 <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-600">

@@ -1,0 +1,29 @@
+{
+    "verified": true,
+    "first": {
+        "operation": "updated",
+        "before": {
+            "scanner_location": "Initial",
+            "scan_time": "2026-08-10 08:05:00",
+            "record_state": "canonical"
+        },
+        "after": {
+            "scanner_location": "North",
+            "scan_time": "2026-08-10 08:10:00",
+            "record_state": "canonical"
+        }
+    },
+    "second": {
+        "operation": "updated",
+        "before": {
+            "scanner_location": "North",
+            "scan_time": "2026-08-10 08:10:00",
+            "record_state": "canonical"
+        },
+        "after": {
+            "scanner_location": "South",
+            "scan_time": "2026-08-10 08:10:00",
+            "record_state": "canonical"
+        }
+    }
+}

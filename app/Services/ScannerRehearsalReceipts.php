@@ -61,6 +61,7 @@ class ScannerRehearsalReceipts
             $operational && (str_starts_with(strtoupper(trim($event['qr_code'])), 'TEST-') || preg_match('/[\x00-\x1F\x7F]/', $event['qr_code'])) => 'invalid_operational_card',
             !$operational && ! preg_match('/^TEST-[A-Za-z0-9_-]{1,100}$/D', $event['qr_code']) => 'invalid_test_card',
             $capture < $lease->anchor_ms || $capture > $lease->expires_ms => 'outside_lease',
+            isset($lease->capture_cutoff) && max($capture, $lease->anchor_ms + (int) $event['elapsed_ms']) >= $lease->capture_cutoff => 'capture_suspended',
             $operational && $capture < $lease->covered_ms => 'prior_to_verified_coverage',
             $capture > $now + $tolerance => 'future_capture',
             $event['clock_id'] !== $lease->clock_id || $event['elapsed_ms'] === null => 'clock_uncertain',
@@ -100,9 +101,13 @@ class ScannerRehearsalReceipts
     private function conflict(string $session, string $uuid, string $digest, string $reason): array
     {
         $conflicts = DB::table('scanner_receipt_conflicts');
-        $conflicts->insertOrIgnore(['event_uuid' => $uuid, 'session_id' => $session,
+        $inserted = $conflicts->insertOrIgnore(['event_uuid' => $uuid, 'session_id' => $session,
             'payload_hash' => $digest, 'reason' => $reason, 'received_at' => now()]);
-        return ['event_uuid' => $uuid, 'receipt_id' => 'conflict-'.$conflicts->where('payload_hash', $digest)->value('id'),
+        $id = $conflicts->where('payload_hash', $digest)->value('id');
+        if ($inserted) {
+            app(AuditLogger::class)->record('scanner.receipt_conflict', null, ['conflict_id' => $id, 'reason' => $reason]);
+        }
+        return ['event_uuid' => $uuid, 'receipt_id' => 'conflict-'.$id,
             'status' => 'rejected', 'reason' => $reason];
     }
 

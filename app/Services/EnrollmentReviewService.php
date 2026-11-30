@@ -86,7 +86,7 @@ class EnrollmentReviewService
                 $request->student_id = $student->id;
             }
             $request->fill(['status' => $decision, 'pending_key' => null, 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_notes' => $notes])->save();
-            if ($decision === 'approved') {
+            if ($decision === 'approved' && NotificationPreferences::enabled($instructorUser, NotificationPreferences::ENROLLMENT)) {
                 $notification = $instructorUser->notifications()
                     ->where('type', EnrollmentApprovedNotification::class)
                     ->where('data->group_id', $request->recurring_schedule_group_id)
