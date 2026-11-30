@@ -10,8 +10,6 @@
         ['route' => 'staff.attendance.summary', 'label' => 'Monthly Summary', 'icon' => 'M4 19h16M7 16V9m5 7V5m5 11v-4'],
         ['route' => 'staff.attendance.issues', 'label' => 'Attendance Issues', 'icon' => 'M12 9v4m0 4h.01M10.3 3.6L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z'],
         ['route' => 'staff.leave-requests.index', 'active' => 'staff.leave-requests.*', 'label' => 'Leave Requests', 'icon' => 'M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z'],
-        ['route' => 'staff.profile.edit', 'label' => 'Profile', 'icon' => 'M5.1 17.8a9 9 0 1113.8 0M15 11a3 3 0 11-6 0 3 3 0 016 0z'],
-        ['route' => 'staff.settings', 'active' => 'staff.settings*', 'label' => 'Settings', 'icon' => 'M12 8a4 4 0 100 8 4 4 0 000-8z M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M12 2v2m0 16v2M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'],
     ];
 @endphp
 
@@ -24,7 +22,7 @@
     <x-toast-notifications />
     <div class="min-h-screen lg:flex">
         <div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
-        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex h-screen w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:translate-x-0">
             <div class="flex h-[92px] items-center gap-3 px-5">
                 <div class="grid h-11 w-11 place-items-center rounded-full border-2 border-sky-300 bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/40">I</div>
                 <div><p class="text-[26px] font-extrabold leading-none tracking-tight">IQAMS</p><p class="mt-1 text-xs font-medium text-blue-100">Staff Portal</p></div>
@@ -51,7 +49,7 @@
             </form>
         </aside>
 
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 lg:ml-[218px]">
             <header class="sticky top-0 z-30 flex min-h-[76px] items-center gap-3 border-b border-slate-100 bg-white px-4 sm:min-h-[92px] sm:gap-5 sm:px-7 lg:px-8">
                 <button type="button" @click="sidebarOpen=true" class="shrink-0 rounded-xl border border-slate-200 bg-white p-2.5 text-[#15355e] shadow-sm transition hover:bg-slate-50 lg:hidden" aria-label="Open navigation"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
                 <div class="min-w-0"><h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl">{{ $title === 'Dashboard' ? $portalGreeting.', '.$portalName.'!' : $title }}</h1><p class="mt-1 text-xs text-slate-500 sm:text-sm">Non-Teaching Personnel <span class="mx-2">•</span> {{ $portalStaff?->officeUnit?->name ?? 'Office/unit not assigned' }}</p></div>
@@ -60,7 +58,13 @@
                         <p class="flex items-center gap-2 font-semibold"><x-heroicon-o-calendar-days class="h-4 w-4 text-blue-600" />{{ now()->format('D, M j, Y') }}</p>
                     </div>
                     <x-leave-notification-bell />
-                     <a href="{{ route('staff.profile.edit') }}" class="relative h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200" aria-label="Open profile">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="48" height="48" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="{{ $portalName }}">@else<span class="grid h-full place-items-center font-bold">{{ $initials }}</span>@endif</a>
+                    <div class="relative" @click.outside="userMenuOpen = false">
+                        <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu" class="h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="48" height="48" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="{{ $portalName }}">@else<span class="grid h-full place-items-center font-bold">{{ $initials }}</span>@endif</button>
+                        <div x-show="userMenuOpen" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200" aria-label="Account menu">
+                            <a href="{{ route('staff.profile.edit') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-user-circle class="h-5 w-5" /> Profile</a>
+                            <a href="{{ route('staff.settings') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-cog-6-tooth class="h-5 w-5" /> Settings</a>
+                        </div>
+                    </div>
                 </div>
             </header>
             <main id="app-content" class="p-3 sm:p-5 lg:p-6">{{ $slot }}</main>

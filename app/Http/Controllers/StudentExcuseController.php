@@ -64,7 +64,7 @@ class StudentExcuseController extends Controller
         foreach ($excuse->decisions()->with('instructor.user')->get()->pluck('instructor.user')->filter()->unique('id') as $instructor) {
             $instructor->notify(new StudentExcuseNotification('submitted', route('instructor.excuses.index')));
         }
-        return redirect()->route('student.excuses.index')->with('success', 'Excuse request submitted.');
+        return redirect()->route('student.excuses.index')->with('excuse_request_submitted', true);
     }
 
     public function instructorIndex(Request $request)

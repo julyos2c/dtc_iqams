@@ -6,6 +6,79 @@ import { userManagementSearch } from './user-management-search';
 
 Alpine.data('userManagementSearch', userManagementSearch);
 
+Alpine.data('leaveTypeSelect', () => ({
+    open: false,
+    labels: { vacation: 'Vacation Leave', sick: 'Sick Leave', emergency: 'Emergency Leave', other: 'Other Leave' },
+    select(value) {
+        this.$refs.native.value = value;
+        this.$refs.native.dispatchEvent(new Event('change', { bubbles: true }));
+        this.open = false;
+    },
+}));
+
+Alpine.data('leaveDatePicker', ({ id, initial }) => {
+    const parsed = initial ? new Date(`${initial}T12:00:00`) : new Date();
+    return {
+        id,
+        value: initial || '',
+        open: false,
+        viewYear: parsed.getFullYear(),
+        viewMonth: parsed.getMonth(),
+        weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+        get monthLabel() {
+            return new Date(this.viewYear, this.viewMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+        },
+        get displayValue() {
+            if (!this.value) return '';
+            const date = new Date(`${this.value}T12:00:00`);
+            return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        },
+        get calendarDays() {
+            const first = new Date(this.viewYear, this.viewMonth, 1);
+            const start = new Date(this.viewYear, this.viewMonth, 1 - first.getDay());
+            return Array.from({ length: 42 }, (_, index) => {
+                const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return {
+                    key: `${year}-${month}-${day}`,
+                    iso: `${year}-${month}-${day}`,
+                    number: date.getDate(),
+                    currentMonth: date.getMonth() === this.viewMonth,
+                };
+            });
+        },
+        toggle() {
+            if (!this.open && this.value) {
+                const date = new Date(`${this.value}T12:00:00`);
+                if (!Number.isNaN(date.getTime())) {
+                    this.viewYear = date.getFullYear();
+                    this.viewMonth = date.getMonth();
+                }
+            }
+            this.open = !this.open;
+        },
+        moveMonth(amount) {
+            const date = new Date(this.viewYear, this.viewMonth + amount, 1);
+            this.viewYear = date.getFullYear();
+            this.viewMonth = date.getMonth();
+        },
+        choose(day) {
+            if (!day.currentMonth) return;
+            this.value = day.iso;
+            this.open = false;
+        },
+        chooseToday() {
+            const today = new Date();
+            this.viewYear = today.getFullYear();
+            this.viewMonth = today.getMonth();
+            this.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            this.open = false;
+        },
+    };
+});
+
 Alpine.data('existingStudentSearch', (searchUrl, addUrl) => ({
     query: '', results: [], searched: false, loading: false, loadingMore: false, error: '', total: 0, page: 0, hasMore: false, adding: null, controller: null, sequence: 0, activeQuery: '',
     initials(name) { return name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0] || '').join('').toLocaleUpperCase(); },
@@ -879,6 +952,82 @@ Alpine.data('studentProfileQr', () => ({
             this.ready = false;
             this.message = 'QR code is no longer available. Refresh or contact the administrator.';
         }
+    },
+}));
+
+Alpine.data('studentExcuseForm', () => ({
+    date: '',
+    days: [],
+    reasonType: '',
+    reasonOpen: false,
+    reasonError: false,
+    calendarOpen: false,
+    viewYear: new Date().getFullYear(),
+    viewMonth: new Date().getMonth(),
+    init() {
+        this.days = (this.$root.dataset.days || '').split(',').filter(Boolean);
+        this.reasonType = this.$root.dataset.reasonType || '';
+        const oldDate = this.$root.dataset.selectedDate;
+        if (oldDate) {
+            this.date = oldDate;
+            const selected = new Date(`${oldDate}T12:00:00`);
+            this.viewYear = selected.getFullYear();
+            this.viewMonth = selected.getMonth();
+        }
+    },
+    get day() {
+        if (!this.date) return '';
+        return ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][new Date(`${this.date}T12:00:00`).getDay()];
+    },
+    get monthLabel() {
+        return new Date(this.viewYear, this.viewMonth, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    },
+    get calendarDays() {
+        const firstWeekday = new Date(this.viewYear, this.viewMonth, 1).getDay();
+        const count = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+        return [...Array(firstWeekday).fill(null), ...Array.from({ length: count }, (_, index) => index + 1)];
+    },
+    get today() {
+        const now = new Date();
+        return this.toIso(now.getFullYear(), now.getMonth(), now.getDate());
+    },
+    toIso(year, month, day) {
+        return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    },
+    previousMonth() {
+        if (this.viewMonth === 0) { this.viewMonth = 11; this.viewYear--; }
+        else this.viewMonth--;
+    },
+    nextMonth() {
+        if (this.viewMonth === 11) { this.viewMonth = 0; this.viewYear++; }
+        else this.viewMonth++;
+    },
+    isDisabled(day) {
+        return this.toIso(this.viewYear, this.viewMonth, day) < this.today;
+    },
+    chooseDate(day) {
+        if (this.isDisabled(day)) return;
+        this.date = this.toIso(this.viewYear, this.viewMonth, day);
+        this.calendarOpen = false;
+        this.$root.querySelectorAll('input[type=checkbox]').forEach(input => { input.checked = false; });
+    },
+    get reasonLabel() {
+        return { illness: 'Illness', emergency: 'Emergency', other: 'Other' }[this.reasonType] || 'Select a reason';
+    },
+    chooseReason(value) {
+        this.reasonType = value;
+        this.reasonError = false;
+        this.reasonOpen = false;
+    },
+    submitRequest(form) {
+        if (!this.reasonType) {
+            this.reasonError = true;
+            this.$refs.reasonButton.focus();
+            return;
+        }
+        this.reasonError = false;
+        if (!form.reportValidity()) return;
+        form.submit();
     },
 }));
 

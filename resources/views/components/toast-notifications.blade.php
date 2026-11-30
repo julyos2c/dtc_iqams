@@ -5,6 +5,10 @@
         $notifications[] = ['type' => 'success', 'title' => 'Success', 'message' => session('success')];
     }
 
+    if (session('excuse_request_submitted')) {
+        $notifications[] = ['type' => 'success', 'title' => 'Excuse Request Submitted', 'message' => 'Your absence excuse was submitted for instructor review.'];
+    }
+
     if (session('error')) {
         $notifications[] = ['type' => 'error', 'title' => 'Error', 'message' => session('error')];
     }

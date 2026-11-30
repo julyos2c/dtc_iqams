@@ -13,7 +13,7 @@
                 @if($decision->status === 'pending')
                     <form method="POST" action="{{ route('instructor.excuses.decide', $decision) }}" class="border-t border-slate-100 bg-slate-50 px-5 py-5 sm:px-6">@csrf @method('PATCH')
                         <label class="block text-sm font-semibold text-slate-700">Remarks <span class="font-normal text-slate-500">(required when rejecting)</span><textarea name="remarks" maxlength="2000" rows="3" placeholder="Add a note for the student" class="mt-2 block w-full rounded-lg border-slate-300 text-sm font-normal focus:border-blue-600 focus:ring-blue-600"></textarea></label>
-                        <div class="mt-4 flex flex-wrap gap-2"><button name="status" value="approved" class="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">Approve request</button><button name="status" value="rejected" class="rounded-lg border border-rose-300 bg-white px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-50">Reject request</button></div>
+                        <div class="mt-4 flex flex-wrap gap-2"><button name="status" value="approved" class="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white hover:bg-blue-800">Approve request</button><button name="status" value="rejected" class="rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">Reject request</button></div>
                     </form>
                 @elseif($decision->remarks)<div class="border-t border-slate-100 bg-slate-50 px-5 py-4 text-sm text-slate-600 sm:px-6"><span class="font-semibold text-slate-700">Your remarks:</span> {{ $decision->remarks }}</div>@endif
             </article>
