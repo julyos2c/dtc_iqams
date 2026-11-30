@@ -63,7 +63,12 @@ class AdminDashboardData
         $today = $generatedAt->copy()->startOfDay();
         $tomorrow = $today->copy()->addDay();
 
-        $scans = $this->deltaScanQuery($today, $tomorrow)
+        // A correction can remove a previously displayed row, even by moving it to another date.
+        $replaceScans = AttendanceLog::whereBetween('updated_at', [$effectiveCursor, $generatedAt])
+            ->where(fn ($query) => $query->where('record_origin', 'admin')
+                ->orWhereIn('record_state', ['void', 'voided', 'superseded']))
+            ->exists();
+        $scans = $replaceScans ? collect() : $this->deltaScanQuery($today, $tomorrow)
             ->where('attendance_logs.updated_at', '>=', $effectiveCursor)
             ->where('attendance_logs.updated_at', '<=', $generatedAt)
             ->orderByDesc('attendance_logs.updated_at')
@@ -71,10 +76,16 @@ class AdminDashboardData
             ->limit(self::SCAN_LIMIT)
             ->get();
 
+        if ($replaceScans || $scans->count() === self::SCAN_LIMIT) {
+            $replaceScans = true;
+            $scans = $this->scanQuery($today, $tomorrow)->latest('scan_time')->latest('id')->limit(self::SCAN_LIMIT)->get();
+        }
+
         return [
             'generated_at' => $generatedAt->toIso8601String(),
             'date' => $today->toDateString(),
             'cursor' => $nextCursor->toIso8601String(),
+            'replace_scans' => $replaceScans,
             'scans' => $scans->map(fn (AttendanceLog $log) => $this->formatLog($log))->values()->all(),
         ];
     }
@@ -326,6 +337,7 @@ class AdminDashboardData
             ? collect()
             : collect(['instructor', 'staff'])
                 ->filter(fn (string $role): bool => $this->personnelCutoffPassed($role, $at))
+                ->reject(fn (string $role): bool => ScannerCoverage::held('personnel',$role.'/morning_in',$date))
                 ->values();
 
         $personnelAbsent = 0;

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CorrectiveVerificationTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\corrective-option-b\CorrectiveVerificationTest.php" tests="1" assertions="16" errors="0" failures="0" skipped="0" time="19.677151">
+    <testcase name="test_terminal_management_and_read_only_scan_history" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\corrective-option-b\CorrectiveVerificationTest.php" line="105" class="CorrectiveVerificationTest" classname="CorrectiveVerificationTest" assertions="16" time="19.677151"/>
+  </testsuite>
+</testsuites>

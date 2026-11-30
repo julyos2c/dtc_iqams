@@ -1,0 +1,187 @@
+﻿ M .env.example
+ M .env.production.example
+ M app/Console/Commands/BackfillQrCredentials.php
+ M app/Console/Commands/RotateQrCredentials.php
+ M app/Http/Controllers/AttendanceLogController.php
+ M app/Http/Controllers/AttendanceScannerController.php
+ M app/Http/Controllers/InstructorAttendanceController.php
+ M app/Http/Controllers/InstructorController.php
+ M app/Http/Controllers/LeaveNotificationController.php
+ M app/Http/Controllers/LeaveRequestController.php
+ M app/Http/Controllers/NonTeachingStaffController.php
+ M app/Http/Controllers/QrManagementController.php
+ M app/Http/Controllers/ReportExportController.php
+ M app/Http/Controllers/RoleController.php
+ M app/Http/Controllers/ScannerRehearsalController.php
+ M app/Http/Controllers/ScannerSecurityController.php
+ M app/Jobs/GenerateDailyPersonnelExport.php
+ D app/Jobs/IssueMissingQrCredentials.php
+ M app/Models/AttendanceLog.php
+ M app/Models/LeaveRequest.php
+ M app/Models/ReportExport.php
+ M app/Services/AdminDashboardData.php
+ M app/Services/AttendanceAbsenceWriter.php
+ M app/Services/AuditLogger.php
+ M app/Services/DailyPersonnelAttendanceExportService.php
+ M app/Services/EnrollmentReviewService.php
+ M app/Services/LeaveTransitionService.php
+ M app/Services/OperationalAttendance.php
+ M app/Services/PersonnelAttendanceClassifier.php
+ M app/Services/PersonnelAttendanceReportService.php
+ M app/Services/PersonnelAttendanceSummary.php
+ M app/Services/QrAttendanceService.php
+ M app/Services/QrCredentialService.php
+ M app/Services/RoleAssignmentService.php
+ M app/Services/ScanSecurityService.php
+ M app/Services/ScannerCoverage.php
+ M app/Services/ScannerRehearsalReceipts.php
+ M app/Services/StudentAbsenceService.php
+ M config/cache.php
+ M config/database.php
+ M config/logging.php
+ M config/mail.php
+ M config/session.php
+ M docs/production-deployment.md
+ M package-lock.json
+ M phpunit.xml
+ M public/offline.html
+ M public/scanner-preview-worker.js
+ M public/scanner-preview/queue.js
+ M public/scanner-preview/rehearsal.js
+ M public/scanner-preview/scanner.js
+ M resources/css/app.css
+ M resources/js/app.js
+ M resources/js/navigation.js
+ M resources/js/qrcode.js
+ M resources/views/attendance-logs/index.blade.php
+ M resources/views/auth/forgot-password.blade.php
+ M resources/views/auth/login.blade.php
+ M resources/views/components/leave-notification-bell.blade.php
+ M resources/views/components/portal-document.blade.php
+ M resources/views/components/qr-management-modal.blade.php
+ M resources/views/components/scanner-layout.blade.php
+ M resources/views/components/sidebar-content.blade.php
+ M resources/views/components/sidebar.blade.php
+ M resources/views/dashboard.blade.php
+ M resources/views/errors/503.blade.php
+ M resources/views/instructor/class-attendance.blade.php
+ M resources/views/instructor/excuses.blade.php
+ M resources/views/instructor/issues.blade.php
+ M resources/views/instructor/settings.blade.php
+ M resources/views/instructors/index.blade.php
+ M resources/views/layouts/app.blade.php
+ M resources/views/layouts/guest.blade.php
+ M resources/views/layouts/instructor.blade.php
+ M resources/views/layouts/staff.blade.php
+ M resources/views/layouts/student.blade.php
+ M resources/views/my-profile/edit.blade.php
+ M resources/views/non-teaching-staff/index.blade.php
+ M resources/views/profile/edit.blade.php
+ M resources/views/reports/daily-personnel/_monthly.blade.php
+ M resources/views/reports/daily-personnel/_report.blade.php
+ M resources/views/reports/daily-personnel/index.blade.php
+ M resources/views/reports/daily-personnel/pdf.blade.php
+ M resources/views/roles/index.blade.php
+ M resources/views/scanner-security/index.blade.php
+ M resources/views/schedules/index.blade.php
+ M resources/views/staff/attendance/summary.blade.php
+ M resources/views/staff/settings.blade.php
+ M resources/views/student/dashboard.blade.php
+ M resources/views/student/excuses.blade.php
+ M resources/views/student/profile.blade.php
+ M resources/views/student/settings.blade.php
+ M resources/views/students/partials/navigation.blade.php
+ M resources/views/subjects/index.blade.php
+ M routes/console.php
+ M routes/web.php
+ M tailwind.config.js
+ M tests/Feature/AccountInvitationTest.php
+ M tests/Feature/AdminDashboardPerformanceTest.php
+ M tests/Feature/DailyPersonnelAttendanceReportTest.php
+ M tests/Feature/IdCardDownloadTest.php
+ M tests/Feature/InstructorClassAttendanceTest.php
+ M tests/Feature/InstructorEnrollmentWorkflowTest.php
+ M tests/Feature/InstructorNameFieldsTest.php
+ M tests/Feature/LeaveNotificationTest.php
+ M tests/Feature/MyProfileTest.php
+ M tests/Feature/NonTeachingStaffMiddleNameTest.php
+ M tests/Feature/OfficeUnitManagementTest.php
+ M tests/Feature/OperationalAttendanceTest.php
+ M tests/Feature/Phase2IdentityAuthorizationTest.php
+ M tests/Feature/Phase5PerformanceOperationsTest.php
+ M tests/Feature/Phase6VerificationTest.php
+ M tests/Feature/QrAdministrationTest.php
+ M tests/Feature/QrAttendanceScannerTest.php
+ M tests/Feature/RecurringScheduleUpdateTest.php
+ M tests/Feature/RoleManagementTest.php
+ M tests/Feature/ScannerRehearsalTest.php
+ M tests/Feature/StaffAttendancePagesTest.php
+ M tests/Feature/StaffDashboardTest.php
+ M tests/Feature/StaffProfilePageTest.php
+ M tests/Feature/StaticQrSecurityTest.php
+ M tests/Integration/EnrollmentApprovalConcurrencyTest.php
+ M tests/browser/scanner-preview.mjs
+ M tests/browser/scanner-rehearsal.mjs
+ M tests/js/navigation.test.js
+?? app/Http/Controllers/InstructorImportController.php
+?? app/Http/Controllers/NotificationPreferenceController.php
+?? app/Http/Controllers/PersonnelImportController.php
+?? app/Http/Controllers/ScannerMonitorController.php
+?? app/Http/Controllers/ScheduleImportController.php
+?? app/Http/Controllers/StaffImportController.php
+?? app/Http/Controllers/SubjectImportController.php
+?? app/Http/Middleware/AuditScannerSyncFailure.php
+?? app/Notifications/SecurityFlagNotification.php
+?? app/Services/AttendancePdf.php
+?? app/Services/ImportWorkbook.php
+?? app/Services/InstructorAttendanceWorkbook.php
+?? app/Services/InstructorRegistration.php
+?? app/Services/NotificationPreferences.php
+?? app/Services/PeriodAttendanceExport.php
+?? app/Services/ScannerDeployment.php
+?? app/Services/ScheduleWorkbook.php
+?? app/Services/StaffRegistration.php
+?? config/scanner_deployment.php
+?? database/migrations/2026_11_26_000000_add_scanner_monitoring.php
+?? database/migrations/2026_11_26_000001_create_grading_calendars_table.php
+?? database/migrations/2026_11_27_000000_add_scanner_deployment_authorization.php
+?? database/migrations/2026_11_27_000001_create_notification_preferences_table.php
+?? docs/capstone-testing/
+?? docs/controlled-blocker-results.md
+?? docs/offline-scanner-recovery.md
+?? docs/phase6a-interim-report.md
+?? docs/phase6a-operator.md
+?? docs/phase6b1-instructor-guide.md
+?? docs/phase6b1-local-readiness.md
+?? docs/predeployment-blockers.md
+?? docs/predeployment-file-inventory.csv
+?? docs/predeployment-instructor-confirmations.md
+?? output/notification-preferences/
+?? public/fonts/
+?? public/hot.inactive-3a3de372c3e04328afea12e06d6158c7
+?? public/images/dtc-college-seal.jpg
+?? public/images/dtc-seal.png
+?? public/images/instructor-import-workbook.png
+?? resources/js/live-notifications.js
+?? resources/views/components/notification-preferences.blade.php
+?? resources/views/components/sidebar-logout.blade.php
+?? resources/views/components/user-menu.blade.php
+?? resources/views/instructor/attendance-letterhead.blade.php
+?? resources/views/instructor/attendance-pdf.blade.php
+?? resources/views/instructors/import.blade.php
+?? resources/views/reports/daily-personnel/_heading.blade.php
+?? resources/views/reports/daily-personnel/_styles.blade.php
+?? resources/views/reports/daily-personnel/monthly-pdf.blade.php
+?? resources/views/scanner-security/cases.blade.php
+?? resources/views/scanner-security/flags.blade.php
+?? resources/views/scanner-security/monitor.blade.php
+?? resources/views/schedules/import.blade.php
+?? resources/views/subjects/import.blade.php
+?? tests/Feature/NotificationPreferenceTest.php
+?? tests/Feature/SubjectImportTest.php
+?? tests/Support/phase6a-station.php
+?? tests/Support/save-notification-preference.php
+?? tests/browser/phase6a-capacity.mjs
+?? tests/browser/phase6a-station.mjs
+?? tests/js/scanner-receipts.test.js
+?? tmp/

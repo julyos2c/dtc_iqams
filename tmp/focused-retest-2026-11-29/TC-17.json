@@ -1,0 +1,13 @@
+{
+    "event": "cancelled",
+    "office_active": false,
+    "actions": [
+        "record.created",
+        "record.updated",
+        "record.archived",
+        "record.created",
+        "school_event.published",
+        "record.updated",
+        "record.archived"
+    ]
+}

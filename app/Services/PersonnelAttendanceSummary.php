@@ -84,7 +84,12 @@ class PersonnelAttendanceSummary
     /**
      * @return array{days: Collection, today: array|null}
      */
-    private function calculatePeriod(User $user, Carbon $from, Carbon $to, bool $includeEmpty, ?Carbon $dashboardToday = null): array
+    public function dtrDays(User $user, Carbon $month): Collection
+    {
+        return $this->calculatePeriod($user, $month->copy()->startOfMonth(), $month->copy()->endOfMonth(), true, strictCalendar: true)['days'];
+    }
+
+    private function calculatePeriod(User $user, Carbon $from, Carbon $to, bool $includeEmpty, ?Carbon $dashboardToday = null, bool $strictCalendar = false): array
     {
         [$start, $end] = LocalTimeRange::dates($from, $to);
         $logs = AttendanceLog::canonical()->where('user_id', $user->id)
@@ -98,14 +103,22 @@ class PersonnelAttendanceSummary
 
         $days = collect();
         $calendar = $this->calendar->context($user, $from, $to);
+        $heldDates = \App\Services\ScannerDeployment::existingOperations() ? \Illuminate\Support\Facades\DB::table('scanner_absence_obligations')
+            ->where('kind','personnel')->where('target','like',$user->primaryRoleName().'/%')
+            ->whereBetween('session_date',[$from->toDateString(),$to->toDateString()])
+            ->whereIn('state',['provisional','covered','escalated'])->pluck('session_date')->flip() : collect();
         for ($date = $from->copy()->startOfDay(); $date->lte($to); $date->addDay()) {
             $dateLogs = $logs->get($date->toDateString(), collect());
             $leave = $leavesByDate->get($date->toDateString());
             $exclusionReason = $this->calendar->exclusionReason($date, $calendar);
+            if ($strictCalendar && $calendar['profile']?->created_at?->copy()->startOfDay()->gt($date)) {
+                $exclusionReason = 'Before employment start';
+            }
+            if (!$leave && $dateLogs->isEmpty() && $heldDates->has($date->toDateString())) $exclusionReason ??= 'Pending scanner reconciliation';
 
             // Weekends are always non-working for personnel. Attendance scans
             // recorded on these dates must not turn them into rated workdays.
-            if ($exclusionReason === 'Weekend') {
+            if ($exclusionReason === 'Weekend' || ($strictCalendar && $exclusionReason)) {
                 if ($includeEmpty || $leave) {
                     $days->push($this->excludedDay($date->copy(), $exclusionReason, $leave));
                 }
@@ -127,6 +140,7 @@ class PersonnelAttendanceSummary
             $todayLogs = $logs->get($dashboardToday->toDateString(), collect());
             $todayLeave = $leavesByDate->get($dashboardToday->toDateString());
             $todayExclusion = $this->calendar->exclusionReason($dashboardToday, $calendar);
+            if (!$todayLeave && $todayLogs->isEmpty() && $heldDates->has($dashboardToday->toDateString())) $todayExclusion ??= 'Pending scanner reconciliation';
             $today = $todayExclusion
                 ? $this->excludedDay($dashboardToday->copy(), $todayExclusion, $todayLeave)
                 : $this->day($dashboardToday->copy(), $todayLogs, $todayLeave);

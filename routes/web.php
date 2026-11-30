@@ -56,8 +56,9 @@ Route::get('/dashboard', function () {
 
 Route::middleware(['auth', 'active', 'password.changed', 'redirect.non-admin.profile', 'role:admin'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->middleware('password.confirm')->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('password.confirm')->name('profile.destroy');
+    Route::view('/settings', 'admin.settings')->name('admin.settings');
+    Route::patch('/profile', [MyProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:instructor|staff|student'])->group(function () {
@@ -72,12 +73,19 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:instructor|staff'
     Route::patch('/leave-requests/{leaveRequest}/cancel', [LeaveRequestController::class, 'cancel'])->name('leave-requests.cancel');
 });
 
+Route::patch('/profile/notification-preferences', [\App\Http\Controllers\NotificationPreferenceController::class, 'update'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:admin'])->name('admin.notification-preferences');
+Route::patch('/settings/notification-preferences', [\App\Http\Controllers\NotificationPreferenceController::class, 'update'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:instructor|staff|student'])->name('notification-preferences');
+
 Route::post('/leave-notifications/read', [LeaveNotificationController::class, 'read'])
     ->middleware(['auth', 'active', 'password.changed'])->name('leave-notifications.read');
 Route::post('/notifications/{notification}/open', [LeaveNotificationController::class, 'open'])
     ->middleware(['auth', 'active', 'password.changed'])->name('notifications.open');
 Route::post('/notifications/clear', [LeaveNotificationController::class, 'clear'])
     ->middleware(['auth', 'active', 'password.changed'])->name('notifications.clear');
+Route::get('/notifications/activity', [LeaveNotificationController::class, 'activity'])
+    ->middleware(['auth', 'active', 'password.changed'])->name('notifications.activity');
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('class-cancellations', [\App\Http\Controllers\ClassCancellationController::class, 'index'])->middleware('permission:manage-schedules')->name('class-cancellations.index');
@@ -115,27 +123,74 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:admin'])->group(f
     Route::get('attendance-scanner', [AttendanceScannerController::class, 'index'])->middleware('permission:operate-scanner')->name('attendance-scanner.index');
     Route::post('attendance-scanner/terminal', [AttendanceScannerController::class, 'selectTerminal'])->middleware('permission:operate-scanner')->name('attendance-scanner.terminal');
     Route::middleware(['scanner.terminal', 'permission:operate-scanner'])->group(function () {
+        Route::get('attendance-scanner/preview', [AttendanceScannerController::class, 'preview'])->name('attendance-scanner.preview');
+        Route::get('attendance-scanner/preview-context', [AttendanceScannerController::class, 'previewContext'])->name('attendance-scanner.preview-context');
+        Route::get('attendance-scanner/station', [AttendanceScannerController::class, 'preview'])->name('attendance-scanner.station');
+        Route::get('attendance-scanner/station-context', [AttendanceScannerController::class, 'previewContext']);
+        foreach (['rehearsal', 'operational'] as $transport) {
+            Route::prefix("attendance-scanner/$transport")->middleware('scanner.throttle:rehearsal')
+                ->controller(\App\Http\Controllers\ScannerRehearsalController::class)->group(function () use ($transport) {
+                    Route::post('challenge', 'challenge');
+                    Route::post('pair', 'pair')->middleware(['permission:manage-scanner-security', 'password.confirm']);
+                    Route::post('revoke', 'revoke')->middleware(['permission:manage-scanner-security', 'password.confirm']);
+                    Route::post('lease', 'lease');
+                    Route::post('heartbeat', 'heartbeat');
+                    Route::post('sync', 'sync')->middleware($transport === 'operational' ? [\App\Http\Middleware\AuditScannerSyncFailure::class] : []);
+                    if ($transport === 'operational') {
+                        Route::post('checkpoint', 'checkpoint');
+                    }
+                });
+        }
         Route::post('attendance-scanner/scan', [AttendanceScannerController::class, 'scan'])->middleware('scanner.throttle:scan')->name('attendance-scanner.scan');
     });
     Route::middleware('permission:manage-scanner-security')->group(function () {
+        Route::middleware('password.confirm')->controller(\App\Http\Controllers\ScannerMonitorController::class)->group(function () {
+            Route::get('scanner-security/monitor', 'index')->name('scanner-security.monitor');
+            Route::get('scanner-security/monitor/{session}/{resource}', 'show')->whereUuid('session')->name('scanner-security.cases');
+            Route::post('scanner-security/monitor/{session}/{resource}/{record}', 'acknowledge')->whereUuid('session')->whereNumber('record')->name('scanner-security.acknowledge');
+        });
+        Route::get('scanner-security/offline-sessions/{session}', [\App\Http\Controllers\ScannerRehearsalController::class, 'review'])
+            ->whereUuid('session')->middleware('password.confirm')->name('scanner-security.offline-review');
         Route::get('scanner-security', [ScannerSecurityController::class, 'index'])->name('scanner-security.index');
         Route::get('scanner-security/users', [ScannerSecurityController::class, 'users'])->name('scanner-security.users');
         Route::post('scanner-security/terminals', [ScannerSecurityController::class, 'storeTerminal'])->name('scanner-security.terminals.store');
         Route::patch('scanner-security/terminals/{terminal}', [ScannerSecurityController::class, 'updateTerminal'])->middleware('password.confirm')->name('scanner-security.terminals.update');
         Route::post('scanner-security/users/{user}/qr/regenerate', [ScannerSecurityController::class, 'regenerate'])->middleware('password.confirm')->name('scanner-security.qr.regenerate');
-        Route::post('scanner-security/qr/batch', [ScannerSecurityController::class, 'queueQrBatch'])->middleware('password.confirm')->name('scanner-security.qr.batch');
         Route::patch('scanner-security/flags/{flag}', [ScannerSecurityController::class, 'reviewFlag'])->middleware('password.confirm')->name('scanner-security.flags.update');
     });
     Route::resource('departments', DepartmentController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:manage-academic-structure')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('courses', CourseController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:manage-academic-structure')->middlewareFor(['update', 'destroy'], 'password.confirm');
+    Route::middleware('permission:manage-users')->prefix('instructors/import')->controller(\App\Http\Controllers\InstructorImportController::class)->group(function () {
+        Route::get('/', 'index')->name('instructors.import');
+        Route::get('/template', 'template')->name('instructors.import.template');
+        Route::post('/preview', 'preview')->name('instructors.import.preview');
+        Route::post('/confirm', 'confirm')->name('instructors.import.confirm');
+    });
+    Route::middleware('permission:manage-users')->prefix('non-teaching-staff/import')->controller(\App\Http\Controllers\StaffImportController::class)->group(function () {
+        Route::get('/', 'index')->name('non-teaching-staff.import');
+        Route::get('/template', 'template')->name('non-teaching-staff.import.template');
+        Route::post('/preview', 'preview')->name('non-teaching-staff.import.preview');
+        Route::post('/confirm', 'confirm')->name('non-teaching-staff.import.confirm');
+    });
     Route::resource('instructors', InstructorController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-users')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::get('roles', [RoleController::class, 'index'])->middleware('permission:manage-role-assignments')->name('roles.index');
-    Route::patch('roles/users/{user}', [RoleController::class, 'assign'])->middleware(['permission:manage-role-assignments', 'password.confirm'])->name('roles.assign');
     Route::resource('non-teaching-staff', NonTeachingStaffController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-users')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('office-units', OfficeUnitController::class)->only(['index', 'store', 'update', 'destroy'])->middleware('permission:manage-office-units')->middlewareFor(['update', 'destroy'], 'password.confirm');
+    Route::middleware('permission:manage-academic-structure')->prefix('subjects/import')->controller(\App\Http\Controllers\SubjectImportController::class)->group(function () {
+        Route::get('/', 'index')->name('subjects.import');
+        Route::get('template', 'template')->name('subjects.import.template');
+        Route::post('preview', 'preview')->name('subjects.import.preview');
+        Route::post('confirm', 'confirm')->name('subjects.import.confirm');
+    });
     Route::resource('subjects', SubjectController::class)->except('create', 'edit', 'show')->middleware('permission:manage-academic-structure')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('sections', SectionController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-academic-structure')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('students', StudentController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-users')->middlewareFor(['update', 'destroy'], 'password.confirm');
+    Route::middleware('permission:manage-schedules')->prefix('schedules/import')->controller(\App\Http\Controllers\ScheduleImportController::class)->group(function () {
+        Route::get('/', 'index')->name('schedules.import');
+        Route::get('template', 'template')->name('schedules.import.template');
+        Route::post('preview', 'preview')->name('schedules.import.preview');
+        Route::post('confirm', 'confirm')->name('schedules.import.confirm');
+    });
     Route::resource('schedules', ScheduleController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-schedules')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('attendance-logs', AttendanceLogController::class)->except(['create', 'edit', 'show'])->middleware('permission:manage-attendance')->middlewareFor(['update', 'destroy'], 'password.confirm');
     Route::resource('school-events', SchoolEventController::class)
@@ -212,6 +267,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:instructor'])->pr
     Route::get('schedule', [InstructorAttendanceController::class, 'schedule'])->name('schedule');
     Route::post('schedule/{schedule}/cancellation', [\App\Http\Controllers\ClassCancellationController::class, 'store'])->name('schedule.cancellation');
     Route::get('schedule/{schedule}/attendance', [InstructorAttendanceController::class, 'classAttendance'])->name('schedule.attendance');
+    Route::get('schedule/{schedule}/attendance/view', [InstructorAttendanceController::class, 'classAttendancePage'])->name('schedule.attendance.view');
     Route::get('schedule/{schedule}/attendance/download', [InstructorAttendanceController::class, 'downloadClassAttendance'])->name('schedule.attendance.download');
 });
 

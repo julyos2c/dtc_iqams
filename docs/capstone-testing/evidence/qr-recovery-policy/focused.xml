@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\Users\Admin\dtc_iqams\phpunit.xml" tests="19" assertions="211" errors="0" failures="1" skipped="0" time="53.607571">
+    <testsuite name="Feature" tests="19" assertions="211" errors="0" failures="1" skipped="0" time="53.607571">
+      <testsuite name="Tests\Feature\IdCardDownloadTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" tests="6" assertions="32" errors="0" failures="0" skipped="0" time="17.926501">
+        <testcase name="test_student_receives_an_id_card_payload_using_a_random_non_identifying_qr_code" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="20" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="10" time="7.420178"/>
+        <testcase name="test_instructor_payload_contains_teaching_fields_and_never_a_year_level" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="58" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="8" time="5.838893"/>
+        <testcase name="test_staff_payload_contains_non_teaching_fields_and_never_a_year_level" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="90" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="7" time="4.265409"/>
+        <testcase name="test_missing_optional_data_uses_safe_fallbacks" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="122" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="2" time="0.122262"/>
+        <testcase name="test_missing_legacy_qr_code_gets_a_random_credential_instead_of_using_the_identifier" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="146" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="3" time="0.122152"/>
+        <testcase name="test_endpoint_requires_authentication_and_does_not_accept_a_user_identifier" file="C:\Users\Admin\dtc_iqams\tests\Feature\IdCardDownloadTest.php" line="164" class="Tests\Feature\IdCardDownloadTest" classname="Tests.Feature.IdCardDownloadTest" assertions="2" time="0.157608"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\InstructorEnrollmentWorkflowTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorEnrollmentWorkflowTest.php" tests="2" assertions="40" errors="0" failures="0" skipped="0" time="26.299568">
+        <testcase name="test_one_list_can_submit_independent_rosters_without_duplicate_identity" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorEnrollmentWorkflowTest.php" line="179" class="Tests\Feature\InstructorEnrollmentWorkflowTest" classname="Tests.Feature.InstructorEnrollmentWorkflowTest" assertions="5" time="0.980548"/>
+        <testcase name="test_registration_submission_and_approval_start_inside_a_subject" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorEnrollmentWorkflowTest.php" line="537" class="Tests\Feature\InstructorEnrollmentWorkflowTest" classname="Tests.Feature.InstructorEnrollmentWorkflowTest" assertions="35" time="25.319020"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\InstructorNameFieldsTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorNameFieldsTest.php" tests="2" assertions="28" errors="0" failures="0" skipped="0" time="3.006826">
+        <testcase name="test_admin_can_create_an_instructor_with_conventionally_formatted_name_fields" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorNameFieldsTest.php" line="18" class="Tests\Feature\InstructorNameFieldsTest" classname="Tests.Feature.InstructorNameFieldsTest" assertions="6" time="0.139539"/>
+        <testcase name="test_excel_import_previews_confirms_and_flags_existing_accounts" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorNameFieldsTest.php" line="84" class="Tests\Feature\InstructorNameFieldsTest" classname="Tests.Feature.InstructorNameFieldsTest" assertions="22" time="2.867287"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\NonTeachingStaffMiddleNameTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\NonTeachingStaffMiddleNameTest.php" tests="2" assertions="33" errors="0" failures="0" skipped="0" time="3.611011">
+        <testcase name="test_admin_can_create_staff_with_or_without_a_middle_name" file="C:\Users\Admin\dtc_iqams\tests\Feature\NonTeachingStaffMiddleNameTest.php" line="18" class="Tests\Feature\NonTeachingStaffMiddleNameTest" classname="Tests.Feature.NonTeachingStaffMiddleNameTest" assertions="14" time="0.237553"/>
+        <testcase name="test_staff_excel_import_requires_an_active_office_and_confirmation" file="C:\Users\Admin\dtc_iqams\tests\Feature\NonTeachingStaffMiddleNameTest.php" line="55" class="Tests\Feature\NonTeachingStaffMiddleNameTest" classname="Tests.Feature.NonTeachingStaffMiddleNameTest" assertions="19" time="3.373458"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Phase2IdentityAuthorizationTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\Phase2IdentityAuthorizationTest.php" tests="1" assertions="11" errors="0" failures="0" skipped="0" time="0.275290">
+        <testcase name="test_qr_rotation_revokes_the_old_credential_without_printing_a_value" file="C:\Users\Admin\dtc_iqams\tests\Feature\Phase2IdentityAuthorizationTest.php" line="150" class="Tests\Feature\Phase2IdentityAuthorizationTest" classname="Tests.Feature.Phase2IdentityAuthorizationTest" assertions="11" time="0.275290"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\QrAdministrationTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" tests="6" assertions="67" errors="0" failures="1" skipped="0" time="2.488375">
+        <testcase name="test_admin_id_card_endpoint_is_protected_and_returns_a_qr_payload" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="28" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="11" time="0.124317"/>
+        <testcase name="test_scan_audit_trail_uses_related_names_and_handles_missing_references" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="42" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="13" time="1.693296"/>
+        <testcase name="test_revoke_and_reissue_preserve_identity_and_reject_old_codes" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="97" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="20" time="0.274573">
+          <failure type="PHPUnit\Framework\ExpectationFailedException">Tests\Feature\QrAdministrationTest::test_revoke_and_reissue_preserve_identity_and_reject_old_codes&#13;
+Failed asserting that two arrays are identical.
+--- Expected
++++ Actual
+@@ @@
+     'reason' =&gt; 'Damaged ID',
+     'previous_status' =&gt; 'revoked',
+     'updated_status' =&gt; 'active',
++    'source' =&gt; 'console',
+ ]
+&#13;
+C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php:126</failure>
+        </testcase>
+        <testcase name="test_bulk_issue_route_is_removed_even_for_a_confirmed_admin" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="150" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="2" time="0.130386"/>
+        <testcase name="test_console_recovery_scope_and_repeat_execution" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="157" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="9" time="0.134695"/>
+        <testcase name="test_service_guards_initial_issue_recovery_and_replacement" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="179" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="12" time="0.131109"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

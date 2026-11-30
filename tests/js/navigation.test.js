@@ -4,6 +4,7 @@ import { installNavigationFeedback } from '../../resources/js/navigation.js';
 
 function setup() {
     const win = new EventTarget();
+    win.navigation = new EventTarget();
     win.location = { href: 'http://localhost/instructor/dashboard' };
     win.HTMLFormElement = class { target = ''; checkValidity() { return true; } matches() { return false; } };
     const doc = new EventTarget();
@@ -92,4 +93,20 @@ test('actions cancelled by a later listener do not start navigation feedback', a
     click('/cancelled');
     await Promise.resolve();
     assert.equal(counts.starts, 0);
+});
+
+test('aborting a browser navigation dismisses feedback and resumes polling', async () => {
+    const { win, counts, click } = setup();
+    let cancellations = 0;
+    win.addEventListener('iqams:navigation-cancelled', () => cancellations++);
+    click('/instructor/attendance');
+    await Promise.resolve();
+    const controller = new AbortController();
+    const navigation = new Event('navigate');
+    Object.defineProperty(navigation, 'signal', { value: controller.signal });
+    win.navigation.dispatchEvent(navigation);
+    controller.abort();
+    assert.equal(counts.starts, 1);
+    assert.equal(counts.stops, 1);
+    assert.equal(cancellations, 1);
 });

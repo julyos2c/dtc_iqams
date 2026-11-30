@@ -1,0 +1,27 @@
+{
+    "schedules": [
+        "record.created",
+        "record.updated",
+        "record.archived"
+    ],
+    "subjects": [
+        "record.created",
+        "record.updated",
+        "record.archived"
+    ],
+    "sections": [
+        "record.created",
+        "record.updated",
+        "record.archived"
+    ],
+    "courses": [
+        "record.created",
+        "record.updated",
+        "record.archived"
+    ],
+    "departments": [
+        "record.created",
+        "record.updated",
+        "record.archived"
+    ]
+}

@@ -139,9 +139,11 @@ class InstructorClassAttendanceTest extends TestCase
     public function test_page_uses_the_centrally_registered_alpine_component(): void
     {
         Carbon::setTestNow('2026-08-28 12:00:00');
-        [$instructorUser] = $this->classroom();
-
-        $this->actingAs($instructorUser)->get(route('instructor.schedule'))
+        [$instructorUser, , $subject, $section] = $this->classroom();
+        $schedule = $this->schedule($instructorUser->instructor, $subject, $section, 'friday');
+        $url = route('instructor.schedule.attendance.view', $schedule);
+        $this->actingAs($instructorUser)->get(route('instructor.schedule'))->assertOk()->assertSee($url, false);
+        $this->get($url)
             ->assertOk()
             ->assertSee('x-data="classAttendanceBrowser()"', false)
             ->assertSee('data-today="2026-08-28"', false)
@@ -210,7 +212,7 @@ class InstructorClassAttendanceTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_instructor_can_download_their_subject_attendance_as_an_excel_report(): void
+    public function test_instructor_can_download_their_subject_attendance_as_a_pdf_report(): void
     {
         Carbon::setTestNow('2026-08-28 12:00:00');
         [$instructorUser, , $subject, $section] = $this->classroom();
@@ -223,10 +225,59 @@ class InstructorClassAttendanceTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertDownload('class-attendance-it301-bsit-3a-2026-08-24.xlsx')
+            ->assertDownload('class-attendance-it301-bsit-3a-2026-08-24.pdf')
             ->assertHeader('cache-control', 'no-store, private');
 
-        $this->assertStringStartsWith('PK', $response->streamedContent());
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
+    public function test_period_export_includes_linked_meetings_and_separate_totals(): void
+    {
+        Carbon::setTestNow('2026-08-26 12:00:00');
+        [$teacher, $other, $subject, $section] = $this->classroom();
+        $monday = $this->schedule($teacher->instructor, $subject, $section, 'monday');
+        $wednesday = $this->schedule($teacher->instructor, $subject, $section, 'wednesday');
+        $group = (string) \Illuminate\Support\Str::uuid();
+        foreach ([$monday, $wednesday] as $meeting) {
+            $meeting->update(['recurring_schedule_group_id' => $group]);
+        }
+        $student = $this->student($section, '00017', 'Period', 'Student');
+        $joiner = $this->student($section, '00018', 'Recent', 'Student');
+        foreach ([[$student, '2026-08-01'], [$joiner, '2026-08-25']] as [$member, $effective]) {
+            $member->scheduleEnrollments()->create(['recurring_schedule_group_id' => $group, 'effective_at' => $effective]);
+        }
+        \Illuminate\Support\Facades\DB::table('enrollment_workflow_states')->where('id', 1)->update(['enabled_at' => now()]);
+        app(\App\Services\EnrollmentWorkflow::class)->refresh();
+        $this->log($student, $monday, '2026-08-24 10:03:00', 'present');
+        $this->log($student, $wednesday, '2026-08-26 10:16:00', 'late');
+        $url = route('instructor.schedule.attendance.download', $monday);
+        $this->actingAs($teacher)->getJson($url.'?start=2026-08-26&end=2026-08-24')->assertUnprocessable();
+        $this->actingAs($other)->getJson($url.'?start=2026-08-24&end=2026-08-26')->assertForbidden();
+        $this->seed(\Database\Seeders\RolePermissionSeeder::class);
+        $admin = User::factory()->create(['role_id' => Role::where('role_name', 'admin')->firstOrFail()->id]);
+        foreach (['2026-08-26', '2026-08-28'] as $end) {
+            if ($end === '2026-08-28') {
+                Carbon::setTestNow('2026-08-28 12:00:00');
+                $friday = $this->schedule($teacher->instructor, $subject, $section, 'friday');
+                $friday->update(['recurring_schedule_group_id' => $group]);
+                $service = app(\App\Services\ClassCancellationService::class);
+                $service->review($service->submit($friday, today(), 'Unavailable', $teacher), 'approved', null, $admin);
+            }
+            view()->composer('instructor.attendance-pdf', function ($view) use ($end) {
+                $data = $view->getData();
+                $this->assertStringStartsWith('2026-08-24', $data['headings'][0]);
+                $this->assertStringStartsWith('2026-08-26', $data['headings'][1]);
+                $extra = $end === '2026-08-28' ? [2 => 'Cancelled'] : [];
+                $this->assertSame([0 => 'Present', 1 => 'Late'] + $extra, $data['roster']['00017']['cells']);
+                $this->assertSame([1 => 'Absent'] + $extra, $data['roster']['00018']['cells']);
+                $this->assertSame([1, 1, 0, 0], array_values($data['roster']['00017']['totals']));
+                $this->assertSame([0, 0, 1, 0], array_values($data['roster']['00018']['totals']));
+            });
+            $response = $this->actingAs($teacher)->get($url.'?start=2026-08-24&end='.$end)
+                ->assertOk()->assertHeader('content-type', 'application/pdf');
+            $this->assertStringStartsWith('%PDF-', $response->getContent());
+            app('events')->forget('composing: instructor.attendance-pdf');
+        }
     }
 
     public function test_instructor_sees_subject_dropout_risk_warning_at_five_absences(): void
@@ -261,6 +312,42 @@ class InstructorClassAttendanceTest extends TestCase
             ->getJson(route('instructor.schedule.attendance', $monday).'?date=2026-08-26')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('date');
+    }
+
+    public function test_excel_meeting_and_range_reconcile_to_the_class_roster(): void
+    {
+        Carbon::setTestNow('2026-08-28 12:00:00');
+        [$teacher, $other, $subject, $section] = $this->classroom();
+        $meeting = $this->schedule($teacher->instructor, $subject, $section, 'monday');
+        $student = $this->student($section, '00017', '=Example', 'A');
+        $this->student($section, '00018', 'Absent', 'B');
+        $this->log($student, $meeting, '2026-08-24 10:23:00', 'late');
+        $url = route('instructor.schedule.attendance.download', $meeting);
+        $this->actingAs($other)->getJson($url.'?date=2026-08-24&format=xlsx')->assertForbidden();
+        $this->actingAs($teacher)->getJson($url.'?date=2026-08-24&format=unknown')->assertUnprocessable();
+        foreach (['meeting' => 'date=2026-08-24', 'range' => 'start=2026-08-24&end=2026-08-24'] as $kind => $query) {
+            $response = $this->get($url.'?format=xlsx&'.$query)->assertOk()
+                ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            $this->assertStringEndsWith('.xlsx"', $response->headers->get('content-disposition'));
+            $path = tempnam(sys_get_temp_dir(), 'class-workbook-');
+            try {
+                file_put_contents($path, $response->getContent());
+                $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+                $sheet = $book->getActiveSheet();
+                if ($kind === 'meeting') {
+                    $this->assertSame(['00017', '=Example A', '10:23 AM', 'Late'], $sheet->rangeToArray('A3:D3')[0]);
+                    $this->assertSame('Absent', $sheet->getCell('D4')->getValue());
+                    $this->assertSame([1, 1, 0, 0], $sheet->rangeToArray('A7:D7', null, false, false)[0]);
+                } else {
+                    $this->assertSame(['00017', '=Example A', 'Late', 0, 1, 0, 0], $sheet->rangeToArray('A2:G2', null, false, false)[0]);
+                    $this->assertSame(['00018', 'Absent B', 'Absent', 0, 0, 1, 0], $sheet->rangeToArray('A3:G3', null, false, false)[0]);
+                }
+                $this->assertSame('s', $sheet->getCell($kind === 'meeting' ? 'B3' : 'B2')->getDataType());
+                $book->disconnectWorksheets();
+            } finally {
+                unlink($path);
+            }
+        }
     }
 
     private function classroom(): array

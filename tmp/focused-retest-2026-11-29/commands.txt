@@ -1,0 +1,34 @@
+Initial inspection
+  git rev-parse HEAD
+  git status --short --branch
+  php --version
+  php -m | Select-String -Pattern 'PDO|sqlite'
+  node --version
+
+Focused PHPUnit commands (all with --do-not-cache-result)
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc07_correction_and_deletion_preserve_auditable_original_values|test_tc17_event_and_office_lifecycle' tmp/focused-retest-2026-11-29/CapstoneWorkflowTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc09_instructor_excel_format|test_tc13_academic_crud_and_history|test_tc13_unreferenced_department_deletion|test_tc20_batch_issuance_returns_counts' tmp/focused-retest-2026-11-29/CapstoneManagementTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc15_reset_notification_reaches_local_transport' tmp/focused-retest-2026-11-29/CapstoneEvidenceTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_reset_request_does_not_reveal_whether_an_account_exists|test_reset_password_link_can_be_requested|test_password_can_be_reset_with_valid_token|test_invalid_token_is_rejected_without_changing_the_password|test_expired_token_is_rejected|test_successful_reset_replaces_only_password_state_and_token_cannot_be_reused' tests/Feature/Auth/PasswordResetTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_report_files_from_instructor_download_and_recovery_across_roles' tmp/focused-retest-2026-11-29/CorrectiveVerificationTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_referenced_office_unit_is_deactivated_instead_of_deleted' tests/Feature/OfficeUnitManagementTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_bulk_issue_route_is_removed_even_for_a_confirmed_admin|test_console_recovery_scope_and_repeat_execution|test_service_guards_initial_issue_recovery_and_replacement|test_scanner_administrator_replacement_records_reason_and_keeps_revocation' tests/Feature/QrAdministrationTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc05_duplicate_assignment_and_rejected_scan_audits' tmp/focused-retest-2026-11-29/CapstoneManagementTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_instructor_can_download_their_subject_attendance_as_a_pdf_report' tests/Feature/InstructorClassAttendanceTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_excel_meeting_and_range_reconcile_to_the_class_roster' tests/Feature/InstructorClassAttendanceTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc08_instructor_and_staff_cannot_modify_scanned_row' tmp/focused-retest-2026-11-29/CapstoneWorkflowTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_terminal_management_and_read_only_scan_history' tmp/focused-retest-2026-11-29/CorrectiveVerificationTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_tc07_correction_and_deletion_preserve_auditable_original_values' tmp/focused-retest-2026-11-29/CapstoneWorkflowTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_approval_creates_one_account_and_qr_and_is_effective_for_every_meeting' tests/Feature/InstructorEnrollmentWorkflowTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_student_instructor_and_staff_creation_display_role_based_temporary_passwords_without_setup_links' tests/Feature/AccountInvitationTest.php
+  node tmp/focused-retest-2026-11-29/chrome-spawn-diagnostic.mjs  (isolated Chrome startup diagnostic; Crashpad/profile Access denied, exit 21)
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_cancelled_event_is_excluded_from_attendance_finalization' tmp/focused-retest-2026-11-29/FocusedTc17CancellationTest.php
+  php -d memory_limit=2G vendor/bin/phpunit --do-not-cache-result --filter 'test_inactive_office_is_excluded_from_active_staff_selection' tmp/focused-retest-2026-11-29/FocusedTc17OfficeSelectionTest.php
+
+TC-19 focused browser attempt
+  Created a temporary copy of docs/capstone-testing/evidence/latency.mjs, redirected its output to tmp/focused-retest-2026-11-29, and removed the TC-12 printing segment. First attempt had a bad temporary fixture path and stopped before starting the app. Corrected the fixture/router path and retried; the isolated preflight passed and a manual isolated `/login` request returned HTTP 200. Chrome launched but the test stalled before scan input. A separate diagnostic recorded Chrome Crashpad/profile lock Access denied (exit 21). Temporary script and fixture copies were removed. The provided source latency.mjs was not edited.
+
+Post-run record
+  php artisan --version
+  git rev-parse HEAD
+  git status --short --branch

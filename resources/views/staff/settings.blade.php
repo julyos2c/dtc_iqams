@@ -96,5 +96,6 @@
                 <x-primary-button>Save changes</x-primary-button>
             </div>
         </form>
+        <x-notification-preferences />
     </div>
 </x-staff-layout>

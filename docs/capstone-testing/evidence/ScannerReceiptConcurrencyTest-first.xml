@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\ScannerReceiptConcurrencyTest" file="C:\Users\Admin\dtc_iqams\tests\Integration\ScannerReceiptConcurrencyTest.php" tests="1" assertions="1" errors="1" failures="0" skipped="0" time="0.612417">
+    <testcase name="test_two_mysql_connections_replay_one_committed_receipt" file="C:\Users\Admin\dtc_iqams\tests\Integration\ScannerReceiptConcurrencyTest.php" line="14" class="Tests\Integration\ScannerReceiptConcurrencyTest" classname="Tests.Integration.ScannerReceiptConcurrencyTest" assertions="1" time="0.612417">
+      <error type="ErrorException">Tests\Integration\ScannerReceiptConcurrencyTest::test_two_mysql_connections_replay_one_committed_receipt&#13;
+ErrorException: openssl_pkey_export(): Cannot get key from parameter 1
+&#13;
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php:263
+C:\Users\Admin\dtc_iqams\tests\Integration\ScannerReceiptConcurrencyTest.php:24</error>
+    </testcase>
+  </testsuite>
+</testsuites>

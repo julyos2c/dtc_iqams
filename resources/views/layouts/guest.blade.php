@@ -9,17 +9,15 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
 
     <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=poppins:300,400,500,600,700" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ asset('fonts/poppins/fonts.css') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
-    <main class="relative flex min-h-screen overflow-hidden bg-slate-950"
+@php($isLoginPage = request()->routeIs('login'))
+
+<body @class(['bg-slate-50 font-sans text-slate-900 antialiased', 'h-dvh overflow-hidden' => $isLoginPage, 'min-h-screen' => ! $isLoginPage])>
+    <main @class(['relative flex overflow-hidden bg-slate-950', 'h-dvh' => $isLoginPage, 'min-h-screen' => ! $isLoginPage])
         style="background-image: url('{{ asset('images/dtc-building.jpg') }}'); background-position: center; background-size: cover;">
         <div class="absolute inset-0 bg-slate-950/70"></div>
         <div class="absolute inset-0 bg-gradient-to-br from-slate-950/30 via-slate-950/20 to-teal-950/50"></div>
@@ -45,7 +43,7 @@
             </div>
         </section>
 
-        <section class="relative z-10 flex min-h-screen w-full items-center justify-center px-5 py-8 sm:px-8 lg:justify-end lg:px-12 xl:px-20">
+        <section @class(['relative z-10 flex w-full items-center justify-center px-5 sm:px-8 lg:justify-end lg:px-12 xl:px-20', 'h-dvh min-h-0 py-4 sm:py-6' => $isLoginPage, 'min-h-screen py-8' => ! $isLoginPage])>
             <div class="w-full max-w-[31.25rem]">
                 <a href="/" class="mb-8 inline-flex items-center gap-3 text-white lg:hidden">
                     <span

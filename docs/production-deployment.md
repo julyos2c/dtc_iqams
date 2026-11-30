@@ -238,12 +238,12 @@ one controlled selector:
 
 ```bash
 php artisan qr:rotate --dry-run --all
-php artisan qr:rotate --all
-php artisan qr:rotate --role=student
-php artisan qr:rotate --user=123
+php artisan qr:rotate --all --admin=ADMIN_USERNAME --reason="Suspected Compromise"
+php artisan qr:rotate --role=student --admin=ADMIN_USERNAME --reason="Suspected Compromise"
+php artisan qr:rotate --user=123 --admin=ADMIN_USERNAME --reason="Damaged ID"
 ```
 
-The rotation command prints counts only. It immediately revokes active
+Live rotation requires the named active administrator to enter their password at the hidden prompt. The audit records the administrator and selected reason. Ordinary backfill skips every account with credential history. The rotation command prints counts only. It immediately revokes active
 credentials inside a transaction before issuing replacements. Legacy QR
 fallback must remain enabled until credential coverage is verified and a
 separate cutoff is approved.

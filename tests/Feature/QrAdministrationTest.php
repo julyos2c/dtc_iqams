@@ -2,21 +2,17 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\IssueMissingQrCredentials;
 use App\Models\AttendanceScanAudit;
 use App\Models\Course;
 use App\Models\Department;
-use App\Models\QrCredential;
 use App\Models\Role;
 use App\Models\ScannerTerminal;
 use App\Models\SecurityFlag;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\User;
-use App\Models\AuditLog;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Bus;
 use Tests\TestCase;
 
 class QrAdministrationTest extends TestCase
@@ -27,38 +23,6 @@ class QrAdministrationTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
-    }
-
-    public function test_admin_can_queue_filtered_missing_qr_issuance(): void
-    {
-        Bus::fake();
-        $admin = $this->user('admin');
-        $student = $this->student();
-
-        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('scanner-security.qr.batch'), ['role' => 'student', 'course_id' => $student->course_id])
-            ->assertRedirect()
-            ->assertSessionHas('success');
-
-        Bus::assertBatched(fn ($batch) => $batch->name === 'IQAMS missing QR credential issuance');
-    }
-
-    public function test_batch_job_issues_missing_credentials_and_skips_existing_ones(): void
-    {
-        $admin = $this->user('admin');
-        $student = $this->student();
-        $existing = $this->student('QR-EXISTING');
-        app(\App\Services\QrCredentialService::class)->issue($existing->user, $admin);
-
-        app(IssueMissingQrCredentials::class, ['filters' => ['role' => 'student'], 'administratorId' => $admin->id])
-            ->handle(app(\App\Services\QrCredentialService::class), app(\App\Services\AuditLogger::class));
-
-        $this->assertDatabaseHas('qr_credentials', ['user_id' => $student->user_id, 'status' => 'active']);
-        $this->assertSame(1, QrCredential::where('user_id', $existing->user_id)->where('status', 'active')->count());
-        $batchAudit = AuditLog::query()->where('action', 'qr.batch_completed')->latest('id')->firstOrFail();
-        $this->assertSame(1, $batchAudit->metadata['issued']);
-        $this->assertSame(1, $batchAudit->metadata['skipped']);
-        $this->assertSame(0, $batchAudit->metadata['failed']);
     }
 
     public function test_admin_id_card_endpoint_is_protected_and_returns_a_qr_payload(): void
@@ -116,10 +80,18 @@ class QrAdministrationTest extends TestCase
             ->assertSee('North Gate Scanner')
             ->assertSee('Known user flag evidence')
             ->assertSee('Audit #'.$audit->id)
-            ->assertDontSee("<td>{$student->id}</td>", false)
-            ->assertDontSee("<td>{$admin->id}</td>", false)
-            ->assertDontSee("<td>{$terminal->id}</td>", false)
-            ->assertSee('<td>—</td>', false);
+            ->assertSee('Unknown user flag evidence');
+
+        $document = new \DOMDocument();
+        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        $auditRows = "//tr[td[normalize-space(.)='Audited Student'] and td[normalize-space(.)='Audit Administrator']]";
+        $this->assertSame(1, $xpath->query($auditRows)->length);
+        $this->assertSame(1, $xpath->query($auditRows."/td[normalize-space(.)='North Gate Scanner']")->length);
+        $this->assertGreaterThan(0, $xpath->query("//tr[td[contains(.,'Unknown user flag evidence')]]/td[normalize-space(.)='—']")->length);
+        foreach ([$student->id, $admin->id, $terminal->id] as $id) {
+            $this->assertSame(0, $xpath->query("//td[normalize-space(.)='$id']")->length);
+        }
     }
 
     public function test_revoke_and_reissue_preserve_identity_and_reject_old_codes(): void
@@ -140,19 +112,128 @@ class QrAdministrationTest extends TestCase
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->assertStringContainsString('revoked or replaced', $e->getMessage());
         }
-        $this->actingAs($admin)->postJson(route('admin.qr.reissue', $student->user))->assertOk();
+        $before = $student->user->qrCredentials()->sole()->getAttributes();
+        $this->actingAs($admin)->postJson(route('admin.qr.reissue', $student->user))->assertJsonValidationErrors('reason');
+        $this->postJson(route('admin.qr.reissue', $student->user), ['reason' => 'arbitrary'])->assertJsonValidationErrors('reason');
+        $this->actingAs($student->user)->postJson(route('admin.qr.reissue', $student->user), ['reason' => 'Lost ID'])->assertForbidden();
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'qr.regenerated']);
+        $this->assertSame(0, $student->user->qrCredentials()->where('status', 'active')->count());
+
+        $this->actingAs($admin)->postJson(route('admin.qr.reissue', $student->user), ['reason' => 'Damaged ID'])->assertOk();
+        $audit = \App\Models\AuditLog::where('action', 'qr.regenerated')->sole();
+        $this->assertSame($admin->id, $audit->actor_id);
+        $this->assertSame($student->user_id, $audit->subject_id);
+        $this->assertSame('admin.qr.reissue', $audit->route_name);
+        $this->assertSame(['reason' => 'Damaged ID', 'previous_status' => 'revoked', 'updated_status' => 'active'], $audit->metadata);
+        $this->assertSame($before, $student->user->qrCredentials()->where('status', 'revoked')->sole()->getAttributes());
+        $this->assertSame($admin->id, $student->user->qrCredentials()->where('status', 'active')->sole()->issued_by);
+        $this->assertStringNotContainsString($old, json_encode($audit->metadata));
         $this->actingAs($admin)->getJson(route('admin.qr.show', $student->user))
             ->assertOk()->assertJsonPath('version', 2)->assertJsonPath('total_reissuances', 1)
             ->assertJsonCount(1, 'revocation_history')->assertJsonPath('revocation_history.0.reason', 'Lost ID')
             ->assertJsonPath('revocation_history.0.administrator', $admin->name)->assertJsonMissingPath('qr_code');
         $new = $service->plainText($service->activeFor($student->user));
         $this->assertNotSame($old, $new);
+        try {
+            app(\App\Services\QrIdentityResolver::class)->resolve($old);
+            $this->fail('The old value resolved after replacement.');
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            $this->assertStringContainsString('revoked', $error->getMessage());
+        }
         $this->assertSame($student->user_id, app(\App\Services\QrIdentityResolver::class)->resolve($new)->id);
         $this->assertSame(1, $student->user->qrCredentials()->where('status', 'active')->count());
         $this->assertDatabaseHas('audit_logs', ['action' => 'qr.revoked', 'actor_id' => $admin->id, 'subject_id' => $student->user_id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'qr.regenerated', 'actor_id' => $admin->id, 'subject_id' => $student->user_id]);
         $this->actingAs($this->user('student'))->postJson(route('admin.qr.reissue', $student->user))->assertForbidden();
         $this->actingAs($this->user('student'))->postJson(route('admin.qr.revoke', $student->user), ['reason' => 'Lost ID'])->assertForbidden();
+    }
+
+    public function test_bulk_issue_route_is_removed_even_for_a_confirmed_admin(): void
+    {
+        $this->actingAs($this->user('admin'))->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->post('/scanner-security/qr/batch')->assertNotFound();
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('scanner-security.qr.batch'));
+    }
+
+    public function test_console_recovery_scope_and_repeat_execution(): void
+    {
+        $student = $this->student()->user;
+        $instructor = $this->user('instructor');
+        $staff = $this->user('staff');
+        $admin = $this->user('admin');
+        $inactive = $this->user('student');
+        $inactive->update(['status' => 'inactive']);
+        $service = app(\App\Services\QrCredentialService::class);
+        $service->issue($staff, $admin);
+        $service->revoke($staff, $admin, 'Lost ID');
+
+        $this->artisan('qr:backfill-credentials')->expectsOutput('Issued 2 QR credential(s).')->assertSuccessful();
+        $hashes = collect([$student, $instructor])->map(fn ($user) => $user->qrCredentials()->where('status', 'active')->sole()->code_hash);
+        $this->assertCount(2, $hashes->unique());
+        $this->assertSame(0, $staff->qrCredentials()->where('status', 'active')->count());
+        $this->assertSame(1, $staff->qrCredentials()->where('status', 'revoked')->count());
+        $this->assertSame(0, $admin->qrCredentials()->count());
+        $this->assertSame(0, $inactive->qrCredentials()->count());
+        $this->artisan('qr:backfill-credentials')->expectsOutput('Issued 0 QR credential(s).')->assertSuccessful();
+    }
+
+    public function test_service_guards_initial_issue_recovery_and_replacement(): void
+    {
+        $user = $this->student()->user;
+        $admin = $this->user('admin');
+        $service = app(\App\Services\QrCredentialService::class);
+        $first = $service->activeFor($user);
+        $this->assertSame($first->id, $service->activeFor($user)->id);
+        $this->assertSame(1, $user->qrCredentials()->count());
+        $service->revoke($user, $admin, 'Stolen ID');
+        foreach ([fn () => $service->issue($user), fn () => $service->issue($user, $admin), fn () => $service->activeFor($user)] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('Ordinary issuance accepted revoked history.');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                $this->assertArrayHasKey('qr_code', $error->errors());
+            }
+        }
+        try {
+            $service->regenerate($user, $user, 'Lost ID');
+            $this->fail('A non-administrator replaced a revoked credential.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
+            $this->assertSame(403, $error->getStatusCode());
+        }
+        $this->assertSame(0, $user->qrCredentials()->where('status', 'active')->count());
+
+        $inactive = $this->user('instructor');
+        $inactive->update(['status' => 'inactive']);
+        foreach ([fn () => $service->issue($inactive), fn () => $service->activeFor($inactive), fn () => $service->regenerate($inactive, $admin, 'Lost ID')] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('An inactive account received a credential.');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                $this->assertArrayHasKey('qr_code', $error->errors());
+            }
+        }
+        $this->assertSame(0, $inactive->qrCredentials()->count());
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'qr.regenerated']);
+    }
+
+    public function test_scanner_administrator_replacement_records_reason_and_keeps_revocation(): void
+    {
+        $admin = $this->user('admin');
+        $user = $this->student()->user;
+        $service = app(\App\Services\QrCredentialService::class);
+        $old = $service->issue($user);
+        $service->revoke($user, $admin, 'Lost ID');
+        $url = route('scanner-security.qr.regenerate', $user);
+
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => now()->timestamp])
+            ->postJson($url)->assertJsonValidationErrors('reason');
+        $this->post($url, ['reason' => 'Lost ID'])->assertRedirect()->assertSessionHasNoErrors();
+        $event = \App\Models\AuditLog::where('action', 'qr.regenerated')->sole();
+        $this->assertSame($admin->id, $event->actor_id);
+        $this->assertSame($user->id, $event->subject_id);
+        $this->assertSame('Lost ID', $event->metadata['reason']);
+        $this->assertSame('revoked', $old->fresh()->status);
+        $this->assertSame(1, $user->qrCredentials()->where('status', 'active')->count());
     }
 
     private function user(string $role): User

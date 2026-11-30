@@ -244,8 +244,7 @@
                             <option value="absent" @selected(old('status_override') === 'absent')>Absent</option>
                             <option value="excused" @selected(old('status_override') === 'excused')>Excused</option>
                         </select>
-                        <p class="mt-1 text-xs text-gray-400">Leave as Auto-detect unless you're making a manual
-                            correction.</p>
+                        <p class="mt-1 text-xs text-gray-500">Personnel morning time-ins entered after the cutoff and before the lunch window are recorded as Late.</p>
                         @error('status_override')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror

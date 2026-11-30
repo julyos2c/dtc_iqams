@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\ScannerReceiptConcurrencyTest" file="C:\Users\Admin\dtc_iqams\tests\Integration\ScannerReceiptConcurrencyTest.php" tests="1" assertions="8" errors="0" failures="0" skipped="0" time="4.097116">
+    <testcase name="test_two_mysql_connections_replay_one_committed_receipt" file="C:\Users\Admin\dtc_iqams\tests\Integration\ScannerReceiptConcurrencyTest.php" line="14" class="Tests\Integration\ScannerReceiptConcurrencyTest" classname="Tests.Integration.ScannerReceiptConcurrencyTest" assertions="8" time="4.097116"/>
+  </testsuite>
+</testsuites>

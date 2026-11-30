@@ -6,9 +6,14 @@
         <p class="mt-2 text-sm leading-6 text-slate-500">Enter your credentials to access your attendance dashboard.</p>
     </div>
 
-    <x-auth-session-status
-        class="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-        :status="session('status')" />
+    @if (session('status'))
+        <div x-data="{ visible: true }" x-init="setTimeout(() => visible = false, 4000)" x-show="visible"
+            x-transition.opacity.duration.300ms aria-live="polite">
+            <x-auth-session-status
+                class="mb-5 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+                :status="session('status')" />
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('login') }}" data-login-form>
         @csrf
@@ -48,7 +53,7 @@
             </label>
 
             @if (Route::has('password.request'))
-                <a class="ml-auto mt-0.5 shrink-0 rounded text-sm font-semibold text-teal-700 transition hover:text-teal-900 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 sm:ml-0 sm:mt-0"
+                <a data-no-navigation-loader class="ml-auto mt-0.5 shrink-0 rounded text-sm font-semibold text-teal-700 transition hover:text-teal-900 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 sm:ml-0 sm:mt-0"
                     href="{{ route('password.request') }}">Forgot password?</a>
             @endif
         </div>
@@ -64,6 +69,5 @@
         </button>
         </div>
     </form>
-    <p class="mt-5 text-center text-xs text-slate-500"><a data-no-navigation-loader class="font-semibold text-teal-700 underline hover:text-teal-900" href="{{ route('privacy-notice') }}">Privacy Notice (draft)</a></p>
     </div>
 </x-guest-layout>

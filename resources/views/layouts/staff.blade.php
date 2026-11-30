@@ -33,8 +33,11 @@
 
             <nav data-sidebar-nav class="flex-1 space-y-2 overflow-y-auto px-3 py-3" aria-label="Staff navigation">
                 @foreach ($nav as $item)
-                    @php($active = request()->routeIs($item['active'] ?? $item['route']))
-                    <a data-sidebar-link href="{{ route($item['route']) }}" @class(['flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition', 'bg-blue-600 text-white shadow-lg shadow-blue-950/25' => $active, 'text-blue-50/90 hover:bg-white/10' => ! $active])>
+                    @php
+                        $routeName = $item['route'];
+                        $active = request()->routeIs($item['active'] ?? $routeName);
+                    @endphp
+                    <a data-sidebar-link href="{{ route($routeName) }}" @class(['flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition', 'bg-blue-600 text-white shadow-lg shadow-blue-950/25' => $active, 'text-blue-50/90 hover:bg-white/10' => ! $active])>
                         <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/></svg>
                         {{ $item['label'] }}
                     </a>

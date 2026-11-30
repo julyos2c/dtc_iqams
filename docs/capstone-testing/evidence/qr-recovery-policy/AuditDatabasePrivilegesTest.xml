@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="Tests\Integration\AuditDatabasePrivilegesTest" file="C:\Users\Admin\dtc_iqams\tests\Integration\AuditDatabasePrivilegesTest.php" tests="1" assertions="7" errors="0" failures="0" skipped="0" time="0.056464">
+    <testcase name="test_runtime_identity_can_insert_and_read_but_cannot_mutate_audit_history" file="C:\Users\Admin\dtc_iqams\tests\Integration\AuditDatabasePrivilegesTest.php" line="12" class="Tests\Integration\AuditDatabasePrivilegesTest" classname="Tests.Integration.AuditDatabasePrivilegesTest" assertions="7" time="0.056464"/>
+  </testsuite>
+</testsuites>

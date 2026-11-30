@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\RoleAssignmentService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class RoleController extends Controller
@@ -13,12 +11,32 @@ class RoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $roles = Role::withCount('users')->orderBy('name')->get();
-        $users = User::with('roles')->orderBy('name')->paginate(20);
+        $labels = [
+            'admin' => 'Administrators',
+            'instructor' => 'Teaching Personnel',
+            'staff' => 'Non-Teaching Personnel',
+            'student' => 'Students',
+        ];
+        $order = array_flip(array_keys($labels));
+        $roles = Role::withCount('users')->get()->sortBy(fn ($role) => $order[$role->name] ?? PHP_INT_MAX);
+        $tabs = $labels;
+        unset($tabs['admin']);
+        if (User::doesntHave('roles')->exists()) {
+            $tabs['unassigned'] = 'Unassigned accounts';
+        }
+        $group = $request->query('group', 'instructor');
+        if ($group === 'admin') {
+            return redirect()->route('roles.index');
+        }
+        abort_unless(is_string($group) && isset($tabs[$group]), 404);
+        $query = $group === 'unassigned' ? User::doesntHave('roles')
+            : User::whereHas('roles', fn ($query) => $query->where('name', $group));
+        $users = $query->orderBy('name')->orderBy('id')->paginate(20, ['name', 'username'])
+            ->appends(['group' => $group])->fragment('user-accounts');
 
-        return view('roles.index', compact('roles', 'users'));
+        return view('roles.index', compact('roles', 'group', 'labels', 'tabs', 'users'));
     }
 
     /**
@@ -59,17 +77,6 @@ class RoleController extends Controller
     public function update(Request $request, Role $role)
     {
         //
-    }
-
-    public function assign(Request $request, User $user, RoleAssignmentService $assignments): RedirectResponse
-    {
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:admin,instructor,staff,student'],
-        ]);
-
-        $assignments->assign($user, $validated['role'], $request->user());
-
-        return back()->with('success', "Role updated for {$user->name}.");
     }
 
     /**

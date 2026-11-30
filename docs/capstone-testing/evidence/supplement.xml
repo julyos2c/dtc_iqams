@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneEvidenceTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" tests="3" assertions="14" errors="3" failures="0" skipped="0" time="5.078015">
+    <testcase name="test_tc08_own_attendance_views_have_no_modification_controls" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="13" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="4" time="3.016294">
+      <error type="RuntimeException">CapstoneEvidenceTest::test_tc08_own_attendance_views_have_no_modification_controls&#13;
+RuntimeException: Restore a verified backup to roll back deployment authorization history.
+&#13;
+C:\Users\Admin\dtc_iqams\database\migrations\2026_11_27_000000_add_scanner_deployment_authorization.php:21
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:517
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:442
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:451
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\View\Components\Task.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:853
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:340
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:63
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:672
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:62
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:280
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Command\Command.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:249
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:1121
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:379
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:218
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:452
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:676
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\DatabaseMigrations.php:24
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:325
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:129
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\TestCase.php:101</error>
+    </testcase>
+    <testcase name="test_tc10_department_export_excludes_other_personnel" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="25" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="3" time="0.890332">
+      <error type="RuntimeException">CapstoneEvidenceTest::test_tc10_department_export_excludes_other_personnel&#13;
+RuntimeException: Restore a verified backup to roll back deployment authorization history.
+&#13;
+C:\Users\Admin\dtc_iqams\database\migrations\2026_11_27_000000_add_scanner_deployment_authorization.php:21
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:517
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:442
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:451
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\View\Components\Task.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:853
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:340
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:63
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:672
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:62
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:280
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Command\Command.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:249
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:1121
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:379
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:218
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:452
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:676
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\DatabaseMigrations.php:24
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:325
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:129
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\TestCase.php:101</error>
+    </testcase>
+    <testcase name="test_tc15_reset_notification_reaches_local_transport" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneEvidenceTest.php" line="40" class="CapstoneEvidenceTest" classname="CapstoneEvidenceTest" assertions="7" time="1.171389">
+      <error type="RuntimeException">CapstoneEvidenceTest::test_tc15_reset_notification_reaches_local_transport&#13;
+RuntimeException: Restore a verified backup to roll back deployment authorization history.
+&#13;
+C:\Users\Admin\dtc_iqams\database\migrations\2026_11_27_000000_add_scanner_deployment_authorization.php:21
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:517
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:442
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:451
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\View\Components\Task.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:853
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:417
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:340
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:63
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Migrations\Migrator.php:672
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Database\Console\Migrations\RollbackCommand.php:62
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:36
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Util.php:43
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:96
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\BoundMethod.php:35
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Container\Container.php:799
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:280
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Command\Command.php:284
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Command.php:249
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:1121
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:379
+C:\Users\Admin\dtc_iqams\vendor\symfony\console\Application.php:218
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Console\Application.php:165
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Console\Kernel.php:447
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:452
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Testing\PendingCommand.php:676
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithConsole.php:87
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\DatabaseMigrations.php:24
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:325
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\Concerns\InteractsWithTestCaseLifecycle.php:129
+C:\Users\Admin\dtc_iqams\vendor\laravel\framework\src\Illuminate\Foundation\Testing\TestCase.php:101</error>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\Users\Admin\dtc_iqams\phpunit.xml" tests="2" assertions="25" errors="0" failures="0" skipped="0" time="2.726754">
+    <testsuite name="Feature" tests="2" assertions="25" errors="0" failures="0" skipped="0" time="2.726754">
+      <testsuite name="Tests\Feature\InstructorClassAttendanceTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorClassAttendanceTest.php" tests="1" assertions="17" errors="0" failures="0" skipped="0" time="2.440231">
+        <testcase name="test_excel_meeting_and_range_reconcile_to_the_class_roster" file="C:\Users\Admin\dtc_iqams\tests\Feature\InstructorClassAttendanceTest.php" line="317" class="Tests\Feature\InstructorClassAttendanceTest" classname="Tests.Feature.InstructorClassAttendanceTest" assertions="17" time="2.440231"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\QrAdministrationTest" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" tests="1" assertions="8" errors="0" failures="0" skipped="0" time="0.286523">
+        <testcase name="test_console_recovery_scope_and_repeat_execution" file="C:\Users\Admin\dtc_iqams\tests\Feature\QrAdministrationTest.php" line="137" class="Tests\Feature\QrAdministrationTest" classname="Tests.Feature.QrAdministrationTest" assertions="8" time="0.286523"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

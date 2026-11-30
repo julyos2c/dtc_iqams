@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CorrectiveVerificationTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\corrective-option-b\CorrectiveVerificationTest.php" tests="2" assertions="38" errors="0" failures="0" skipped="0" time="18.088222">
+    <testcase name="test_scanned_row_corrections_and_void_preserve_previous_values" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\corrective-option-b\CorrectiveVerificationTest.php" line="25" class="CorrectiveVerificationTest" classname="CorrectiveVerificationTest" assertions="22" time="1.522181"/>
+    <testcase name="test_terminal_management_and_read_only_scan_history" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\corrective-option-b\CorrectiveVerificationTest.php" line="70" class="CorrectiveVerificationTest" classname="CorrectiveVerificationTest" assertions="16" time="16.566040"/>
+  </testsuite>
+</testsuites>

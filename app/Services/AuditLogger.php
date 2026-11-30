@@ -105,10 +105,17 @@ class AuditLogger
             'registration.enrollment_rejected' => ['enrollment_request_id'],
             'account.activated' => ['registration_request_id'],
             'roster.students_copied' => ['students_added'],
-            'attendance.corrected' => ['operation'],
+            'attendance.corrected' => ['operation', 'before', 'after'],
+            'record.voided' => ['record', 'scope', 'ids', 'before', 'after'],
+            'scanner.capture_suspended', 'scanner.deployment_lease' => ['approval_id'],
+            'scanner.sync_failed' => ['http_status'],
+            'scanner.interruption_suspected', 'scanner.interruption_escalated' => ['interruption_id'],
+            'scanner.receipt_conflict' => ['conflict_id','reason'],
+            'offline_attendance.case_acknowledged' => ['record_id','resource','reason','attendance_changed'],
+            'offline_attendance.obligation_reconciled' => ['obligation_id','kind'],
             'leave.reviewed', 'security_flag.reviewed', 'class_cancellation.reviewed' => ['status'],
             'leave.overlap_resolved' => ['retained_request_id', 'new_status'],
-            'record.created', 'record.updated', 'record.archived', 'record.voided' => ['record', 'scope', 'ids'],
+            'record.created', 'record.updated', 'record.archived' => ['record', 'scope', 'ids'],
             'integrity.reconciled' => ['attendance_groups', 'leave_groups', 'placement_decisions', 'section_groups', 'schedule_groups'],
             'report.student_absences_exported' => ['type', 'filters', 'search_applied', 'result'],
             default => [],
@@ -116,12 +123,31 @@ class AuditLogger
 
         $allowedStrings = ['invalid_credentials', 'inactive_account', 'rate_limited', 'admin', 'student', 'staff', 'instructor', 'active', 'inactive', 'revoked', 'reissuance', 'role_change', 'Lost ID', 'Stolen ID', 'Damaged ID', 'Suspected Compromise', 'Other', 'created', 'updated', 'approved', 'rejected', 'cancelled', 'reviewed', 'confirmed', 'dismissed', 'profile', 'student_profile', 'authenticated_change', 'email_link', 'console', 'password_reset_broker', 'inactive_or_missing', 'superseded', 'attempt_failed', 'failed', 'submitted_to_transport', 'throttled', 'recurring_group', 'success', 'summary', 'detailed', 'subject', 'section', 'course', 'department', 'schedule', 'school_event', 'office_unit', 'attendance_log', 'student_account', 'instructor_account', 'staff_account'];
         $numericFields = ['profile_id', 'issued_by', 'count', 'issued', 'skipped', 'failed', 'student_id', 'enrollment_request_id', 'registration_request_id', 'legacy_relationships', 'students_added', 'retained_request_id', 'expires_in_minutes', 'attempt', 'attendance_groups', 'leave_groups', 'placement_decisions', 'section_groups', 'schedule_groups'];
+        $numericFields = [...$numericFields, 'http_status', 'conflict_id', 'record_id', 'obligation_id', 'interruption_id'];
+        $allowedStrings = array_merge($allowedStrings, match ($action) {
+            'qr.regenerated' => ['unissued'],
+            'scanner.receipt_conflict' => ['uuid_conflict','sequence_conflict'],
+            'offline_attendance.case_acknowledged' => ['receipts','conflicts','interruptions','obligations',
+                'station_investigated','referred_for_attendance_correction','evidence_unavailable'],
+            'offline_attendance.obligation_reconciled' => ['class','event','personnel'],
+            default => [],
+        });
         $result = [];
         foreach ($fields as $field) {
             $value = $metadata[$field] ?? null;
-            if (in_array($field, $numericFields, true) && is_int($value) && $value >= 0) {
+            if (in_array($field, ['before', 'after'], true) && is_array($value)) {
+                $snapshot = [];
+                foreach (['scanner_location', 'scan_time', 'record_state'] as $key) {
+                    if (array_key_exists($key, $value) && ($value[$key] === null || is_string($value[$key]))) {
+                        $snapshot[$key] = $value[$key] === null ? null : mb_substr($value[$key], 0, $key === 'scanner_location' ? 255 : 32);
+                    }
+                }
+                $result[$field] = $snapshot;
+            } elseif (in_array($field, $numericFields, true) && is_int($value) && $value >= 0) {
                 $result[$field] = $value;
-            } elseif (in_array($field, ['remember', 'compatibility_mirror_updated', 'search_applied'], true) && is_bool($value)) {
+            } elseif (in_array($field, ['remember', 'compatibility_mirror_updated', 'search_applied','attendance_changed'], true) && is_bool($value)) {
+                $result[$field] = $value;
+            } elseif ($field === 'approval_id' && is_string($value) && \Illuminate\Support\Str::isUuid($value)) {
                 $result[$field] = $value;
             } elseif ($field === 'batch_id' && ((is_int($value) && $value > 0) || (is_string($value) && preg_match('/\A[0-9a-f-]{36}\z/i', $value)))) {
                 $result[$field] = $value;

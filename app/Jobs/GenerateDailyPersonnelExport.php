@@ -59,20 +59,23 @@ class GenerateDailyPersonnelExport implements ShouldQueue
         try {
             $parameters = $export->parameters;
             $date = Carbon::createFromFormat('!Y-m-d', (string) $parameters['date'], config('app.timezone'))->startOfDay();
-            $report = $reports->getDailyReport($date, $parameters['filters'] ?? []);
+            $monthly = ($parameters['period'] ?? 'daily') === 'monthly';
+            $filters = $parameters['filters'] ?? [];
+            $report = $monthly ? $reports->getMonthlyReport($date, $filters) : $reports->getDailyReport($date, $filters);
+            $filename = $monthly ? 'monthly-dtr-'.$date->format('Y-m') : 'daily-personnel-attendance-'.$date->toDateString();
             $extension = $export->format === ReportExport::FORMAT_PDF ? 'pdf' : 'xlsx';
             $path = 'report-exports/'.$export->id.'/'.$claim.'.'.$extension;
             $contents = $extension === 'pdf' ? $renderer->pdf($report) : $renderer->xlsx($report);
             if (! Storage::disk('local')->put($path, $contents)) {
                 throw new \RuntimeException('The report file could not be stored.');
             }
-            $published = DB::transaction(function () use ($claim, $path, $extension, $date): bool {
+            $published = DB::transaction(function () use ($claim, $path, $extension, $filename): bool {
                 $current = ReportExport::query()->lockForUpdate()->find($this->exportId);
                 if (! $current || $current->claim_token !== $claim || $current->status !== ReportExport::STATUS_PROCESSING || ! $current->lease_expires_at?->isFuture()) {
                     return false;
                 }
                 $current->update(['status' => ReportExport::STATUS_COMPLETED, 'path' => $path,
-                    'filename' => 'daily-personnel-attendance-'.$date->toDateString().'.'.$extension,
+                    'filename' => $filename.'.'.$extension,
                     'error' => null, 'completed_at' => now(),
                     'expires_at' => now()->addHours((int) config('attendance.report_export_ttl_hours', 24)),
                     'claim_token' => null, 'lease_expires_at' => null]);

@@ -23,6 +23,27 @@ class StaticQrSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_queue_preview_requires_the_flag_operator_and_active_terminal(): void
+    {
+        [, $admin] = $this->users();
+        $terminal = ScannerTerminal::create(['name' => 'Preview', 'location' => 'Test']);
+        $url = route('attendance-scanner.preview-context');
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs($admin)->getJson($url)->assertForbidden();
+        $this->withSession(['scanner_terminal_id' => $terminal->id])->getJson($url)->assertNotFound();
+        $this->get(route('attendance-scanner.index'))->assertOk()->assertViewIs('attendance-scanner.index');
+        config(['attendance.scanner_queue_preview' => true]);
+        $this->get(route('attendance-scanner.index'))->assertRedirect(route('attendance-scanner.preview'));
+        $this->get(route('attendance-scanner.preview'))->assertOk();
+        $reply = $this->getJson($url)->assertOk()->assertJsonPath('mode', 'preview')
+            ->assertJsonPath('terminal_id', $terminal->id);
+        $this->getJson($url)->assertJsonPath('offline_session_id', $reply->json('offline_session_id'));
+        $this->app['env'] = 'production';
+        $this->getJson($url)->assertNotFound();
+        $this->get(route('attendance-scanner.preview'))->assertNotFound();
+        $this->assertDatabaseCount('attendance_logs', 0);
+    }
+
     public function test_random_credentials_are_hashed_at_rest_and_can_be_revoked_and_replaced(): void
     {
         [$student, $admin] = $this->users();
@@ -34,24 +55,25 @@ class StaticQrSecurityTest extends TestCase
         $this->assertSame(hash('sha256', $plain), $first->code_hash);
         $this->assertStringNotContainsString($student->username, $plain);
 
-        $replacement = $service->regenerate($student, $admin);
+        $replacement = $service->regenerate($student, $admin, 'Lost ID');
         $this->assertSame('revoked', $first->fresh()->status);
         $this->assertSame('active', $replacement->status);
         $this->assertNotSame($plain, $service->plainText($replacement));
     }
 
-    public function test_role_change_revokes_random_and_legacy_credentials(): void
+    public function test_rejected_role_change_preserves_active_credentials(): void
     {
         [$student, $admin] = $this->users();
         $credential = app(QrCredentialService::class)->issue($student, $admin);
-        $plain = app(QrCredentialService::class)->plainText($credential);
+        try {
+            app(RoleAssignmentService::class)->assign($student, 'admin', $admin);
+            $this->fail('Role reassignment should be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('role', $exception->errors());
+        }
 
-        app(RoleAssignmentService::class)->assign($student, 'admin', $admin);
-
-        $this->assertSame('revoked', $credential->fresh()->status);
-        $this->assertNull($student->student->fresh()->qr_code);
-        $this->expectException(ValidationException::class);
-        app(QrIdentityResolver::class)->resolve($plain);
+        $this->assertSame('active', $credential->fresh()->status);
+        $this->assertTrue($student->fresh()->hasRole('student'));
     }
 
     public function test_scan_is_audited_and_does_not_trust_a_client_location(): void
@@ -83,6 +105,19 @@ class StaticQrSecurityTest extends TestCase
         $this->postJson(route('attendance-scanner.scan'), ['qr_code' => 'INVALID-ONE'])->assertUnprocessable();
         $this->postJson(route('attendance-scanner.scan'), ['qr_code' => 'INVALID-TWO'])->assertUnprocessable();
         $this->assertDatabaseHas('security_flags', ['category' => 'repeated_invalid_scans', 'status' => 'open']);
+        $this->postJson(route('attendance-scanner.scan'), ['qr_code' => 'INVALID-THREE'])->assertUnprocessable();
+        $warning = $admin->unreadNotifications()->where('type', \App\Notifications\SecurityFlagNotification::class)->sole();
+        $this->get(route('scanner-security.index'))->assertOk()->assertSee('Scanner warning:');
+        $this->getJson(route('notifications.activity'))->assertOk()->assertJsonPath('flags', 1)
+            ->assertSee('Scanner warning:');
+        $this->get(route('scanner-security.index'), ['X-IQAMS-Fragment' => 'flags'])
+            ->assertOk()->assertSee('Repeated Invalid Scans')->assertDontSee('Registered terminals');
+        $this->post(route('notifications.open', $warning->id))->assertRedirect(route('scanner-security.index').'#security-flags');
+        $this->assertNotNull($warning->fresh()->read_at);
+        $this->post(route('notifications.clear'))->assertRedirect();
+        $this->assertDatabaseMissing('notifications', ['id' => $warning->id]);
+        $this->getJson(route('notifications.activity'))->assertOk()->assertJsonPath('flags', 1)->assertDontSee('Scanner warning:');
+        $this->assertDatabaseHas('security_flags', ['id' => $warning->data['flag_id'], 'status' => 'open']);
     }
 
     public function test_repeated_known_user_rejections_across_terminals_create_one_flag(): void

@@ -1,0 +1,19 @@
+{
+  "environment": "single Chrome client, localhost, PHP development server, SQLite, simulated input plus Enter to visible result and next animation frame",
+  "samples_ms": [
+    404.2000000178814,
+    381.30000001192093,
+    456.90000000596046,
+    385.2000000178814,
+    373.80000001192093,
+    464,
+    448.80000001192093,
+    387.90000000596046,
+    356.59999999403954,
+    489.59999999403954
+  ],
+  "min": 356.59999999403954,
+  "max": 489.59999999403954,
+  "mean": 414.83000000715253,
+  "p95": 489.59999999403954
+}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\NonTeachingStaff;
 use App\Models\OfficeUnit;
 use App\Models\User;
+use App\Services\StaffRegistration;
 use App\Services\AdminAccountProtectionService;
 use App\Services\AuditLogger;
 use App\Services\QrCredentialService;
@@ -54,17 +55,7 @@ class NonTeachingStaffController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'office_unit_id' => ['required', Rule::exists('office_units', 'id')->where('is_active', true)],
-            'employee_no' => 'required|string|max:50|unique:non_teaching_staff,employee_no|unique:users,username',
-            'name_prefix' => 'nullable|string|max:50',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'name_suffix' => 'nullable|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
-        ]);
+        $validated = $request->validate(StaffRegistration::rules());
 
         $validated = $this->normalizeOptionalNameParts($validated);
 
@@ -76,37 +67,7 @@ class NonTeachingStaffController extends Controller
 
         try {
             [$user, $temporaryPassword] = DB::transaction(function () use ($validated, $administrator, $avatarPath) {
-                $employeeNo = $validated['employee_no'];
-                $temporaryPassword = 'Staff@'.$employeeNo;
-                $user = User::create([
-                    'username' => $employeeNo,
-                    'name' => NonTeachingStaff::formatFullName($validated),
-                    'email' => $validated['email'],
-                    'avatar_path' => $avatarPath,
-                    'password' => Hash::make($temporaryPassword),
-                    'status' => 'active',
-                ]);
-
-                $user->forceFill([
-                    'must_change_password' => true,
-                    'password_changed_at' => null,
-                    'email_verified_at' => null,
-                ])->saveQuietly();
-                app(RoleAssignmentService::class)->assign($user, 'staff', $administrator);
-
-                NonTeachingStaff::create([
-                    'user_id' => $user->id,
-                    'office_unit_id' => $validated['office_unit_id'],
-                    'employee_no' => $employeeNo,
-                    'name_prefix' => $validated['name_prefix'],
-                    'first_name' => $validated['first_name'],
-                    'middle_name' => $validated['middle_name'],
-                    'last_name' => $validated['last_name'],
-                    'name_suffix' => $validated['name_suffix'],
-                    'qr_code' => null,
-                ]);
-                app(QrCredentialService::class)->issue($user, $administrator);
-                return [$user, $temporaryPassword];
+                return app(StaffRegistration::class)->create($validated, $administrator, $avatarPath);
             });
         } catch (\Throwable $exception) {
             app(ProfileImageService::class)->delete($avatarPath);
@@ -117,9 +78,8 @@ class NonTeachingStaffController extends Controller
         app(AuditLogger::class)->record('account.created', $user, ['role' => 'staff'], $administrator, $request);
 
         return redirect()->route('non-teaching-staff.index')
-            ->with('success', $emailSent ? 'Account created and credentials email sent.' : 'Account created, but the credentials email could not be sent. Provide the temporary password privately.')
-            ->with('keep_create_modal_open', true)
-            ->with('generated_password', $temporaryPassword);
+            ->with('success', $emailSent ? 'Account created and credentials email sent.' : 'Account created, but the credentials email could not be sent.')
+            ->with('keep_create_modal_open', true);
 
     }
 

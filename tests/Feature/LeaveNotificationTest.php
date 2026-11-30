@@ -96,6 +96,8 @@ class LeaveNotificationTest extends TestCase
             ->assertOk()
             ->assertSee('unread: 2', false);
 
+        $this->getJson(route('notifications.activity'))->assertJsonPath('pendingLeaves', 2);
+
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('admin.leave-requests.update', $first), ['status' => 'approved'])
             ->assertRedirect();
@@ -104,6 +106,8 @@ class LeaveNotificationTest extends TestCase
             ->assertOk()
             ->assertSee('unread: 1', false);
 
+        $this->getJson(route('notifications.activity'))->assertJsonPath('pendingLeaves', 1);
+
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->patch(route('admin.leave-requests.update', $second), ['status' => 'rejected'])
             ->assertRedirect();
@@ -111,6 +115,7 @@ class LeaveNotificationTest extends TestCase
         $this->get(route('admin.leave-requests.index'))
             ->assertOk()
             ->assertSee('unread: 0', false);
+        $this->getJson(route('notifications.activity'))->assertJsonPath('pendingLeaves', 0);
     }
 
     public function test_bell_shows_unread_count_and_only_eight_newest_items(): void
@@ -142,6 +147,28 @@ class LeaveNotificationTest extends TestCase
         $this->actingAs($owner)->get(route('leave-requests.index'))
             ->assertOk()
             ->assertSee('>approved<', false);
+    }
+
+    public function test_muting_receipts_preserves_other_recipients_and_workload(): void
+    {
+        $admin = $this->user('admin');
+        $otherAdmin = $this->user('admin');
+        $owner = $this->user('staff');
+        $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
+            ->patch(route('admin.notification-preferences'), ['preferences' => ['leave_withdrawal_update' => false]])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($owner)->patch(route('notification-preferences'), ['preferences' => [
+            'leave_submission_receipt' => false, 'leave_cancellation_receipt' => false,
+        ]])->assertSessionHasNoErrors();
+        $this->post(route('staff.leave-requests.store'), $this->leavePayload('muted'))->assertSessionHasNoErrors();
+        $leave = LeaveRequest::where('user_id', $owner->id)->sole();
+        $this->assertSame(1, $admin->unreadNotifications()->count());
+        $this->actingAs($admin)->getJson(route('notifications.activity'))->assertJsonPath('pendingLeaves', 1);
+        $this->actingAs($owner)->patch(route('staff.leave-requests.cancel', $leave))->assertSessionHasNoErrors();
+        $this->assertSame(0, $owner->notifications()->count());
+        $this->assertSame(1, $admin->unreadNotifications()->count());
+        $this->assertSame(2, $otherAdmin->unreadNotifications()->count());
+        $this->actingAs($admin)->getJson(route('notifications.activity'))->assertJsonPath('pendingLeaves', 0);
     }
 
     private function user(string $role): User

@@ -39,12 +39,51 @@ class NonTeachingStaffMiddleNameTest extends TestCase
 
         $withMiddle = NonTeachingStaff::where('employee_no', 'STF-001')->firstOrFail();
         $withoutMiddle = NonTeachingStaff::where('employee_no', 'STF-002')->firstOrFail();
+        $first = $withMiddle->user->qrCredentials()->sole();
+        $second = $withoutMiddle->user->qrCredentials()->sole();
+        $this->assertSame('active', $first->status);
+        $this->assertSame('active', $second->status);
+        $this->assertNotSame($first->code_hash, $second->code_hash);
 
         $this->assertSame('Jamie Santos Reyes', $withMiddle->fullName());
         $this->assertSame('Jamie Santos Reyes', $withMiddle->user->name);
         $this->assertNull($withoutMiddle->middle_name);
         $this->assertSame('Jamie Reyes', $withoutMiddle->fullName());
         $this->assertSame('Jamie Reyes', $withoutMiddle->user->name);
+    }
+
+    public function test_staff_excel_import_requires_an_active_office_and_confirmation(): void
+    {
+        $this->actingAs($this->user('admin'));
+        Role::firstOrCreate(['role_name' => 'staff']);
+        $office = $this->officeUnit();
+        $path = tempnam(sys_get_temp_dir(), 'staff-import');
+        try {
+            $this->get(route('non-teaching-staff.index'))->assertOk()->assertSee('Import Staff');
+            $this->get(route('non-teaching-staff.import'))->assertOk()->assertSee('active office code');
+            file_put_contents($path, $this->get(route('non-teaching-staff.import.template'))->assertOk()->streamedContent());
+            $book = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $sheet = $book->getActiveSheet();
+            $sheet->fromArray(['STF-IMP', 'Jamie', null, 'Reyes', 'import@example.test', 'UNKNOWN'], null, 'A2');
+            $preview = function () use ($book, $path) {
+                (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($path);
+                return $this->post(route('non-teaching-staff.import.preview'), [
+                    'file' => UploadedFile::fake()->createWithContent('staff.xlsx', file_get_contents($path)),
+                ])->assertOk();
+            };
+            $preview()->assertSee('Enter an active office code.')->assertDontSee('Confirm import');
+            $sheet->setCellValue('F2', $office->code);
+            $token = $preview()->assertSee('Confirm import')->viewData('token');
+            $this->assertDatabaseCount('non_teaching_staff', 0);
+            $this->post(route('non-teaching-staff.import.confirm'), compact('token'))->assertRedirect(route('non-teaching-staff.index'));
+            $staff = NonTeachingStaff::where('employee_no', 'STF-IMP')->firstOrFail();
+            $this->assertSame('active', $staff->user->qrCredentials()->sole()->status);
+            $this->assertEquals($office->id, $staff->office_unit_id);
+            $this->assertTrue($staff->user->isStaff());
+            $preview()->assertSee('already been taken')->assertDontSee('Confirm import');
+        } finally {
+            unlink($path);
+        }
     }
 
     public function test_admin_can_update_and_clear_a_staff_middle_name(): void

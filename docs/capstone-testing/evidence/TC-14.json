@@ -1,0 +1,254 @@
+{
+    "time": "2026-11-29T07:54:32+08:00",
+    "driver": "SQLite",
+    "operation": "VACUUM INTO then restore to independent file",
+    "backup_sha256": "749858c28cf7b876a3087664a53b12c0010285de8e2966ac79daf485185fbb3b",
+    "restored_sha256": "749858c28cf7b876a3087664a53b12c0010285de8e2966ac79daf485185fbb3b",
+    "all_tables_equal": true,
+    "tables": 60,
+    "rows": 106,
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "inventory": {
+        "attendance_logs": [
+            0,
+            "5c9072cd97941b534e83750bf01c95e5d66d54b338d1cdb3fab24511cff7be5e"
+        ],
+        "attendance_scan_audits": [
+            0,
+            "2f7dd88269427e78efba98ac55d98c495469dd8ab1f8eb6f124fe99ff5460d43"
+        ],
+        "attendance_scan_previews": [
+            0,
+            "1080caf4464c47ec70b42817e16898e5dd3aba53763b7c49c02572e6511fb26a"
+        ],
+        "audit_logs": [
+            0,
+            "f29a1f7c91768df27802ccc6df8d56b8ef3eb0208b69934dc2fc934cba2f2933"
+        ],
+        "cache": [
+            0,
+            "8f22ca4ab428ea726a33bc3c03dfd022a9f5fb4cdfe6218a1537b7f4c48b36d8"
+        ],
+        "cache_locks": [
+            0,
+            "3744f05d9bb678d107f8f654021fb310f8487d27d90600df692134f17314993a"
+        ],
+        "class_cancellation_requests": [
+            0,
+            "a363130a6c93594e9b04ed0c7f8afd6720ccece17f203c0a08223dce43ce2dec"
+        ],
+        "class_list_entries": [
+            0,
+            "e21201044ce16bf0faaa0eb174cd5d04042b83513393f8ec8b79cb24d8f97a8b"
+        ],
+        "class_list_submission_batches": [
+            0,
+            "bf8d6617325a1e8f393bf5911344ecdf1815c1da0eff6dd40e7531f813be91ec"
+        ],
+        "class_lists": [
+            0,
+            "7fa7d23305971db71da2122337766c7f295996c6e9f90b6564f6644be34b8fab"
+        ],
+        "courses": [
+            0,
+            "ab1fa0a7623ebb9c995dc78ae9f5f41f91b2bb05d3617a3d19939c5881a07966"
+        ],
+        "departments": [
+            0,
+            "7bf225cee58dc12bae3c85fd6a5ab2bcdc58daf324621236ddcf6addae88a41e"
+        ],
+        "enrollment_requests": [
+            0,
+            "595b95d2a0308e027516cd5c65ea464950ac294e78fee9b4714c5c5eab3f9e54"
+        ],
+        "enrollment_workflow_states": [
+            1,
+            "5d6ddf7ea2581f3b3ee9c001bf5a1afc272291faa1dcb35feb2070a934158e12"
+        ],
+        "failed_jobs": [
+            0,
+            "91ebc0c443e750cc205a74c9bbbc129da52f95c8c16ad0693ee98afa887a670e"
+        ],
+        "grading_calendars": [
+            0,
+            "a7ede04fb19594c982f35fa1188eb88ad447392df61c75a60c85c98416695e9a"
+        ],
+        "instructors": [
+            0,
+            "166b49e74ade7ab2f4e234e1498fd0dac3f2ff6d4375c4221105e713fb13e915"
+        ],
+        "job_batches": [
+            0,
+            "cb83fe83500849f911988a8cf6d1fb0d44941284fcaba50c224ac3cc4d54c7e7"
+        ],
+        "jobs": [
+            0,
+            "c20aecf37976d08a044cc45355199f5bc184da810ed134e5903db16eec55bd67"
+        ],
+        "leave_requests": [
+            0,
+            "95ce650d678351a41c49b8108705238d777e1c965694ae92cbc3ac0146feab7d"
+        ],
+        "migrations": [
+            61,
+            "6332483c0072767b9a94ae0d72461031da9f7951a7f698b3294d89538dd94a62"
+        ],
+        "model_has_permissions": [
+            0,
+            "b528c098d6d99f0b39c7afa241786c9d761bafb2da09e2b82029ef8e925eab7b"
+        ],
+        "model_has_roles": [
+            11,
+            "3d2d0c24725b7176bc84dd99ae5a64b12aaef2464640443ed3e5169a05a516ba"
+        ],
+        "non_teaching_staff": [
+            10,
+            "498ce6a181d596141fcc8124e03da131ca1ebb0d0f0b72dc3498ca774a672c8a"
+        ],
+        "notification_preferences": [
+            0,
+            "1129c7e1ae183e6d58d81d8278c9a199b06cdf1b10c45a55c3679ba0cb7e7c06"
+        ],
+        "notifications": [
+            0,
+            "03feadf5c90db4ed632098f4c6c0748ff7102b2b521473c75fad14e1e963ea98"
+        ],
+        "office_units": [
+            6,
+            "d3625b23fa0f463fba65307422d08df373e919a35ac9a567dad2fa6b1a997c0e"
+        ],
+        "password_reset_tokens": [
+            0,
+            "333efa714546746f525d5e9c00345780683e9f5559688cdfb0ce7c4874b138af"
+        ],
+        "permissions": [
+            2,
+            "6b0e53fd40b89ef665358484c7a474486a8e719265818cf070e9ba05909d1fac"
+        ],
+        "qr_credentials": [
+            0,
+            "b18d133cfcb510a50561d2b06e33d07c244076faadc329314d0c4c728a806907"
+        ],
+        "report_exports": [
+            0,
+            "d36ffa01f4ff3ac2a3ecf4950d34b25b82362279a480afbf9bb6d2b3038843bc"
+        ],
+        "role_has_permissions": [
+            0,
+            "c5abf08bc98e2a2e902c5b5128ad023d544a49570939f282191a43dc3d2bd311"
+        ],
+        "roles": [
+            2,
+            "708f08c82230076c3cb32da06a8dc76c37d45447daa9c19f167810d3f864639c"
+        ],
+        "scanner_absence_obligations": [
+            0,
+            "9364b2adc15f13f838d492b619ef1e057ece3a05eab4d4759351c99cc543b91d"
+        ],
+        "scanner_attendance_receipts": [
+            0,
+            "30eaf1eeab974c26bf39d80e0dc6c9c10abb7e9629f0effde3de88a41be18cba"
+        ],
+        "scanner_capture_suspensions": [
+            0,
+            "f736695ce0061a0f9463092ed0f3ae7653597eb3b43e5a10a91a1578e1904ead"
+        ],
+        "scanner_case_reviews": [
+            0,
+            "3e7aebbd0a0f2a6efcb29f83d380a993b73c64ecff7965b6e00c5418a3fb24d8"
+        ],
+        "scanner_device_challenges": [
+            0,
+            "780281655096381a460ed8174ad385cd1056f899d9dde60b074c241ba61b4863"
+        ],
+        "scanner_devices": [
+            0,
+            "51c383a90e5df3029ee510c9a98993d3ed63004e4f36c3adcdccac40a55b1103"
+        ],
+        "scanner_history_state": [
+            1,
+            "3b3e4cab2f81ca071ba792c3fbac8b820595021a79cccdc6a1a4ec25ab2b2f4f"
+        ],
+        "scanner_history_versions": [
+            0,
+            "3f2352d1bc658633c24b4d5ca796c40da52f6056c094c06ebe2b4358b230d655"
+        ],
+        "scanner_interruptions": [
+            0,
+            "a3d37392a738545b4e053f7bd779bba6ae4419769c15838dd89c580131d374b7"
+        ],
+        "scanner_offline_sessions": [
+            0,
+            "34a0a1015567afed8c6a6e9023c25a94d112388bef02cf0e45873d42daaba992"
+        ],
+        "scanner_receipt_conflicts": [
+            0,
+            "432e99c7a4730a87c75368ea985455c810ac375d5d9c15cba99f3fedf8359af9"
+        ],
+        "scanner_rehearsal_receipts": [
+            0,
+            "f492a3a35f94851c92e2d246743d85478ac194f3735ec9c04dcbf571f5fc6c75"
+        ],
+        "scanner_terminals": [
+            1,
+            "0332da32575ad5bf6537349583f53df0b3f307472dcb13537d1e6f80fb0e9366"
+        ],
+        "schedules": [
+            0,
+            "ca36f46f29dc041d3df673a661b05cddcee3ef32f69b0ca1617cafa34b82d0b2"
+        ],
+        "school_event_targets": [
+            0,
+            "c63d14c899f7d2ee66f97b206b588094b431a99c21bbb6f42d8f2a2e74db7172"
+        ],
+        "school_events": [
+            0,
+            "c1d1697d42a1961a93addc9f2ac5d55282bc5fded1b1074a0fe8ba2d7880c837"
+        ],
+        "sections": [
+            0,
+            "bee535aa8b3819088f4ee92620075b25bf10b65220a61c3d0d4b2774711a4327"
+        ],
+        "security_flags": [
+            0,
+            "259115ceac8f1470b5909a67d334b8c9f312536653d9b59ee245228e83d29bf1"
+        ],
+        "sessions": [
+            0,
+            "309e86ac39dc861af784be822e3513efe8508c7fa04bd59fbf9613f63a75a439"
+        ],
+        "student_excuse_decisions": [
+            0,
+            "a3f63c232e04283ce1e1327bff97a20090ae04be288c88cf22aa628ba4aa6749"
+        ],
+        "student_excuse_requests": [
+            0,
+            "ff312298cbe2daecae30f7ee467a0ddc0c3f586a23b843f0bae5346141fbd1e4"
+        ],
+        "student_registration_identities": [
+            0,
+            "26c48f2ab32fec126b9f2a5535ff55d352a36521c29de3be7d3b786a13fb13ae"
+        ],
+        "student_registration_requests": [
+            0,
+            "a9f24f963e710c46785c56d3ed2872414d1c832d354aedc6ba13b1f759a9474d"
+        ],
+        "student_schedule_enrollments": [
+            0,
+            "ad6e3215912af490346dd2a59a4c8de7a535eb9a5862e29f1e965a37c354b42a"
+        ],
+        "students": [
+            0,
+            "4da4d1205653bbf0094f58f9725b4c001f52c901cf886d077edcf513240a44c8"
+        ],
+        "subjects": [
+            0,
+            "ec114047c0e9b6a765969852cf9f7580052eda6b6951d43e2aed299c4a94aa6f"
+        ],
+        "users": [
+            11,
+            "b71259d79fbc5613c7a767c3125ad1dbc8ecc68c9804890994e8bd155c1d6e46"
+        ]
+    }
+}

@@ -87,7 +87,7 @@ class StaffAttendancePagesTest extends TestCase
 
         foreach (['history', 'summary', 'issues'] as $page) {
             $this->actingAs($instructor)
-                ->get(route("instructor.{$page}"))
+                ->get(route($page === 'history' ? 'instructor.attendance' : "instructor.{$page}"))
                 ->assertOk()
                 ->assertViewIs("instructor.{$page}")
                 ->assertSee('Instructor Portal')

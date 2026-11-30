@@ -122,6 +122,7 @@ class AccountInvitationTest extends TestCase
         $this->assertSame('Student@INV-STU-001', $result['temporary_password']);
 
         $student = User::where('username', 'INV-STU-001')->firstOrFail();
+        $this->assertSame(1, $student->qrCredentials()->where('status', 'active')->count());
         Notification::assertSentTo($student, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-STU-001' && $notification->temporaryPassword === 'Student@INV-STU-001');
         $this->assertTrue($student->must_change_password);
         $this->assertTrue(Hash::check('Student@INV-STU-001', $student->password));
@@ -157,9 +158,11 @@ class AccountInvitationTest extends TestCase
                 'avatar' => $this->avatar('instructor.png'),
             ])
             ->assertRedirect(route('instructors.index'))
-            ->assertSessionHas('generated_password', 'Instructor@INV-INS-001');
+            ->assertSessionHas('success', 'Account created and credentials email sent.')
+            ->assertSessionMissing('generated_password');
 
         $instructor = User::where('username', 'INV-INS-001')->firstOrFail();
+        $this->assertSame(1, $instructor->qrCredentials()->where('status', 'active')->count());
         Notification::assertSentTo($instructor, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-INS-001' && $notification->temporaryPassword === 'Instructor@INV-INS-001');
         $this->assertTrue($instructor->must_change_password);
         $this->assertTrue(Hash::check('Instructor@INV-INS-001', $instructor->password));
@@ -176,9 +179,11 @@ class AccountInvitationTest extends TestCase
                 'avatar' => $this->avatar('staff.png'),
             ])
             ->assertRedirect(route('non-teaching-staff.index'))
-            ->assertSessionHas('generated_password', 'Staff@INV-STF-001');
+            ->assertSessionHas('success', 'Account created and credentials email sent.')
+            ->assertSessionMissing('generated_password');
 
         $staff = User::where('username', 'INV-STF-001')->firstOrFail();
+        $this->assertSame(1, $staff->qrCredentials()->where('status', 'active')->count());
         Notification::assertSentTo($staff, \App\Notifications\AccountCredentials::class, fn ($notification) => $notification->username === 'INV-STF-001' && $notification->temporaryPassword === 'Staff@INV-STF-001');
         $this->assertTrue($staff->must_change_password);
         $this->assertTrue(Hash::check('Staff@INV-STF-001', $staff->password));
@@ -194,7 +199,7 @@ class AccountInvitationTest extends TestCase
         ]);
     }
 
-    public function test_irregular_student_creation_preserves_enrollment_and_displays_temporary_password(): void
+    public function test_instructor_registration_preserves_approved_enrollment_and_displays_temporary_password(): void
     {
         Queue::fake();
         Storage::fake('public');
@@ -214,7 +219,7 @@ class AccountInvitationTest extends TestCase
         ], $schedule);
         $this->assertSame('Student@EMAIL-IRR', $result['temporary_password']);
         $user = User::where('username', 'EMAIL-IRR')->firstOrFail();
-        $this->assertSame('irregular', $user->student->enrollment_type);
+        $this->assertSame('regular', $user->student->enrollment_type);
         $this->assertSame([$schedule->recurring_schedule_group_id], $user->student->scheduleEnrollments()->pluck('recurring_schedule_group_id')->all());
         $this->assertNull($user->email_verified_at);
         Queue::assertNotPushed(SendPasswordResetLink::class);

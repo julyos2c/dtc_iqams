@@ -14,12 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Style\Alignment;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Http\Response;
 
 class InstructorAttendanceController extends Controller
 {
@@ -98,6 +93,17 @@ class InstructorAttendanceController extends Controller
         return view('instructor.schedule', compact('instructor', 'scheduleGroups', 'cancellations', 'leaveClasses'));
     }
 
+    public function classAttendancePage(Request $request, Schedule $schedule)
+    {
+        $instructor = $request->user()->instructor;
+        abort_unless($instructor && $schedule->instructor_id === $instructor->id, 403);
+        $group = $this->schedule($request)->getData()['scheduleGroups']
+            ->first(fn ($group) => collect($group['days'])->contains('schedule_id', $schedule->id));
+        abort_unless($group, 404);
+
+        return view('instructor.class-attendance', compact('group'));
+    }
+
     public function classAttendance(
         Request $request,
         Schedule $schedule,
@@ -113,78 +119,37 @@ class InstructorAttendanceController extends Controller
         Schedule $schedule,
         ScheduleOccurrenceResolver $occurrences,
         StudentScheduleEligibility $eligibility,
-    ): StreamedResponse {
+    ): Response {
+        $format = $request->validate(['format' => ['sometimes', 'required', 'in:pdf,xlsx']])['format'] ?? 'pdf';
+        if ($request->hasAny(['start', 'end'])) {
+            $instructor = $request->user()->instructor;
+            abort_unless($instructor && $schedule->instructor_id === $instructor->id, 403);
+            $range = $request->validate([
+                'start' => ['required', 'date_format:Y-m-d'],
+                'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start'],
+                'grading_period' => ['nullable', 'string', 'max:50'],
+            ]);
+            $linked = $instructor->schedules()->active()->where('subject_id', $schedule->subject_id)
+                ->where('section_id', $schedule->section_id)->where('recurring_schedule_group_id', $schedule->recurring_schedule_group_id);
+            if (! $schedule->recurring_schedule_group_id) {
+                $linked->where('start_time', $schedule->start_time)->where('end_time', $schedule->end_time)->where('room', $schedule->room);
+            }
+            return app(\App\Services\PeriodAttendanceExport::class)->download(
+                $schedule, $linked->with(['subject', 'section'])->orderBy('start_time')->orderBy('id')->get(),
+                $range + ['label' => 'Date range'], $instructor,
+                fn ($meeting, $date) => $this->meetingAttendance($meeting, $date, $instructor, $occurrences, $eligibility),
+                $format,
+            );
+        }
         $attendance = $this->classAttendanceData($request, $schedule, $occurrences, $eligibility);
         $class = $attendance['class'];
-        $filename = 'class-attendance-'.Str::slug($class['subject_code']).'-'.Str::slug($class['section']).'-'.$class['date'].'.xlsx';
+        $filename = 'class-attendance-'.Str::slug($class['subject_code']).'-'.Str::slug($class['section']).'-'.$class['date'].'.pdf';
 
-        return response()->streamDownload(function () use ($attendance, $class): void {
-            $spreadsheet = new Spreadsheet;
-            $sheet = $spreadsheet->getActiveSheet();
-            $sheet->setTitle('Class Attendance');
+        if ($format === 'xlsx') {
+            return app(\App\Services\InstructorAttendanceWorkbook::class)->meeting($filename, $attendance);
+        }
 
-            $sheet->mergeCells('A1:E1')->setCellValue('A1', 'CLASS ATTENDANCE REPORT');
-            $sheet->mergeCells('A2:E2')->setCellValue('A2', $class['subject_code'].' - '.$class['subject_name']);
-            $sheet->setCellValue('A3', 'Instructor:');
-            $sheet->mergeCells('B3:E3')->setCellValue('B3', $class['instructor']);
-            $sheet->setCellValue('A4', 'Section:');
-            $sheet->mergeCells('B4:E4')->setCellValue('B4', $class['section']);
-            $sheet->setCellValue('A5', 'Date and time:');
-            $sheet->mergeCells('B5:E5')->setCellValue('B5', $class['date_label'].' | '.$class['time_label']);
-            if ($class['cancellation_status']) $sheet->setCellValue('A6', $class['cancellation_status'] === 'approved' ? 'Class Cancelled' : 'Cancellation Pending');
-            $sheet->fromArray(['No.', 'Student No.', 'Student Name', 'Time In', 'Status'], null, 'A7');
-
-            $rowNumber = 8;
-            foreach ($attendance['students'] as $index => $student) {
-                $sheet->fromArray([
-                    $index + 1,
-                    $student['student_no'],
-                    $student['name'],
-                    $student['time_in'] ?? '-',
-                    ucfirst($student['status']),
-                ], null, 'A'.$rowNumber++);
-            }
-
-            $summaryRow = $rowNumber + 2;
-            $sheet->setCellValue('A'.$summaryRow, 'Summary');
-            $sheet->setCellValue('A'.($summaryRow + 1), 'Present / Late');
-            $sheet->setCellValue('B'.($summaryRow + 1), $attendance['summary']['present']);
-            $sheet->setCellValue('C'.($summaryRow + 1), 'Absent');
-            $sheet->setCellValue('D'.($summaryRow + 1), $attendance['summary']['absent']);
-            $sheet->setCellValue('A'.($summaryRow + 2), 'Excused');
-            $sheet->setCellValue('B'.($summaryRow + 2), $attendance['summary']['excused']);
-            $sheet->setCellValue('C'.($summaryRow + 2), 'Pending');
-            $sheet->setCellValue('D'.($summaryRow + 2), $attendance['summary']['pending']);
-
-            $sheet->getStyle('A1:E2')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('A1:E2')->getFont()->setBold(true);
-            $sheet->getStyle('A1')->getFont()->setSize(16);
-            $sheet->getStyle('A7:E7')->applyFromArray([
-                'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
-                'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
-                'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1D4ED8']],
-            ]);
-            $sheet->getStyle('A7:E'.max(7, $rowNumber - 1))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-            $sheet->getStyle('A8:A'.max(8, $rowNumber - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('D8:E'.max(8, $rowNumber - 1))->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $sheet->getStyle('A'.$summaryRow.':D'.$summaryRow)->getFont()->setBold(true);
-            $sheet->getStyle('A'.$summaryRow.':D'.($summaryRow + 2))->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-            $sheet->getColumnDimension('A')->setWidth(8);
-            $sheet->getColumnDimension('B')->setWidth(18);
-            $sheet->getColumnDimension('C')->setWidth(34);
-            $sheet->getColumnDimension('D')->setWidth(16);
-            $sheet->getColumnDimension('E')->setWidth(14);
-            $sheet->freezePane('A8');
-
-            try {
-                (new Xlsx($spreadsheet))->save('php://output');
-            } finally {
-                $spreadsheet->disconnectWorksheets();
-            }
-        }, $filename, [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return app(\App\Services\AttendancePdf::class)->download($filename, compact('class', 'attendance'));
     }
 
     private function classAttendanceData(
@@ -199,6 +164,16 @@ class InstructorAttendanceController extends Controller
         $validated = $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
         $date = Carbon::createFromFormat('!Y-m-d', $validated['date'], config('app.timezone'));
 
+        return $this->meetingAttendance($schedule, $date, $instructor, $occurrences, $eligibility);
+    }
+
+    private function meetingAttendance(
+        Schedule $schedule,
+        Carbon $date,
+        \App\Models\Instructor $instructor,
+        ScheduleOccurrenceResolver $occurrences,
+        StudentScheduleEligibility $eligibility,
+    ): array {
         $occurrence = $occurrences->forDate($schedule, $date);
 
         if (! $occurrence) {
@@ -221,13 +196,16 @@ class InstructorAttendanceController extends Controller
             ->select(['id', 'user_id', 'student_no', 'first_name', 'last_name', 'middle_name', 'section_id', 'status'])
             ->orderBy('last_name')->orderBy('first_name')->get();
 
-        $logs = AttendanceLog::canonical()->where('schedule_id', $schedule->id)
+        $logs = AttendanceLog::canonical()->where('schedule_id', $schedule->id);
+        \App\Services\ScannerCoverage::filterStored($logs, 'attendance_logs');
+        $logs = $logs
             ->whereBetween('scan_time', [$occurrence->opensAt, $occurrence->endsAt])
             ->where('attendance_type', 'time_in')
             ->whereIn('user_id', $students->pluck('user_id'))
             ->select(['id', 'user_id', 'scan_time', 'status'])
             ->orderBy('scan_time')->get()->keyBy('user_id');
-        $cutoffPassed = now(config('app.timezone'))->greaterThan($occurrence->presentUntil);
+        $cutoffPassed = now(config('app.timezone'))->greaterThan($occurrence->presentUntil)
+            && !\App\Services\ScannerCoverage::held('class', (string) $schedule->id, $date);
         $cancellationStatus = app(\App\Services\ClassCancellationService::class)->status($occurrence);
 
         $rows = $students->map(function (Student $student) use ($logs, $cutoffPassed, $cancellationStatus) {

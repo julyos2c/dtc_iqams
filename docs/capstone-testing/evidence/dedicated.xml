@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="CapstoneVerificationTest" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneVerificationTest.php" tests="3" assertions="12" errors="0" failures="0" skipped="0" time="14.010412">
+    <testcase name="test_tc02_threshold_change_applies_to_subsequent_scan" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneVerificationTest.php" line="28" class="CapstoneVerificationTest" classname="CapstoneVerificationTest" assertions="4" time="13.683144"/>
+    <testcase name="test_tc03_rejected_scan_leaves_only_audit" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneVerificationTest.php" line="39" class="CapstoneVerificationTest" classname="CapstoneVerificationTest" assertions="4" time="0.236259"/>
+    <testcase name="test_tc04_duplicate_after_one_second" file="C:\Users\Admin\dtc_iqams\docs\capstone-testing\evidence\CapstoneVerificationTest.php" line="47" class="CapstoneVerificationTest" classname="CapstoneVerificationTest" assertions="4" time="0.091009"/>
+  </testsuite>
+</testsuites>

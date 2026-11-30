@@ -1,0 +1,41 @@
+[
+    {
+        "operation": "updated",
+        "before": {
+            "scanner_location": "Original lab",
+            "scan_time": "2026-08-10 08:05:00",
+            "record_state": "canonical"
+        },
+        "after": {
+            "scanner_location": "Corrected lab",
+            "scan_time": "2026-08-10 08:18:00",
+            "record_state": "canonical"
+        }
+    },
+    {
+        "operation": "updated",
+        "before": {
+            "scanner_location": "Corrected lab",
+            "scan_time": "2026-08-10 08:18:00",
+            "record_state": "canonical"
+        },
+        "after": {
+            "scanner_location": null,
+            "scan_time": "2026-08-10 08:18:00",
+            "record_state": "canonical"
+        }
+    },
+    {
+        "record": "attendance_log",
+        "before": {
+            "scanner_location": null,
+            "scan_time": "2026-08-10 08:18:00",
+            "record_state": "canonical"
+        },
+        "after": {
+            "scanner_location": null,
+            "scan_time": "2026-08-10 08:18:00",
+            "record_state": "voided"
+        }
+    }
+]

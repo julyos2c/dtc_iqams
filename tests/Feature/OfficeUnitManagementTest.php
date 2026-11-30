@@ -59,7 +59,8 @@ class OfficeUnitManagementTest extends TestCase
             'office_unit_id' => 999999,
             'employee_no' => 'STF-BAD', 'first_name' => 'Bad', 'last_name' => 'Assignment',
             'email' => 'bad-office@example.test',
-        ])->assertSessionHasErrors(['office_unit_id', 'avatar']);
+        ])->assertSessionHasErrors(['office_unit_id'])->assertSessionDoesntHaveErrors(['avatar']);
+        $this->assertDatabaseMissing('non_teaching_staff', ['employee_no' => 'STF-BAD']);
     }
 
     private function user(string $role): User

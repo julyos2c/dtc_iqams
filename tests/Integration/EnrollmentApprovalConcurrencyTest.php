@@ -35,6 +35,33 @@ class EnrollmentApprovalConcurrencyTest extends TestCase
         return $app;
     }
 
+    public function test_concurrent_preference_saves_share_one_row(): void
+    {
+        $this->artisan('migrate:fresh', ['--force' => true])->assertSuccessful();
+        $this->seed(RolePermissionSeeder::class);
+        $userId = User::factory()->create(['role_id' => Role::findByName('instructor')->id])->id;
+        $start = microtime(true) + 2;
+        $tasks = [];
+        foreach ([true, false] as $enabled) {
+            $worker = proc_open([PHP_BINARY, base_path('tests/Support/save-notification-preference.php')],
+                [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
+            $this->assertIsResource($worker);
+            fwrite($pipes[0], json_encode(compact('userId', 'start', 'enabled'), JSON_THROW_ON_ERROR));
+            fclose($pipes[0]);
+            $tasks[] = [$worker, $pipes];
+        }
+        foreach ($tasks as [$worker, $pipes]) {
+            $output = stream_get_contents($pipes[1]);
+            fclose($pipes[1]);
+            $errors = stream_get_contents($pipes[2]);
+            fclose($pipes[2]);
+            $this->assertSame(0, proc_close($worker), $errors);
+            $this->assertSame('302', trim($output));
+        }
+        $this->assertDatabaseCount('notification_preferences', 1);
+        $this->assertDatabaseHas('notification_preferences', ['user_id' => $userId, 'preference_key' => 'enrollment_approval_update']);
+    }
+
     public function test_simultaneous_first_approvals_create_one_canonical_account_and_qr(): void
     {
         $this->artisan('migrate:fresh', ['--force' => true])->assertSuccessful();

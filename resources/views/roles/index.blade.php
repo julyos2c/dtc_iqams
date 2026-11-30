@@ -10,7 +10,7 @@
 
             <div class="mb-6 flex items-start gap-3 bg-blue-50 border border-blue-200 text-blue-700 px-4 py-3 rounded-lg text-sm">
                 <x-heroicon-o-information-circle class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-                <p>Roles are fixed system values tied to login and access control. This can't be added, renamed, or removed here.</p>
+                <p>Each account receives its portal role when it is created. That role is permanent.</p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -49,41 +49,43 @@
                         </div>
 
                         <p class="text-2xl font-semibold text-gray-800">{{ $role->users_count }}</p>
-                        <p class="text-sm text-gray-500 mt-0.5">{{ ucfirst($role->name) }}{{ $role->users_count === 1 ? '' : 's' }}</p>
+                        <p class="text-sm text-gray-500 mt-0.5">{{ $labels[$role->name] ?? ucfirst($role->name) }}</p>
                     </div>
                 @endforeach
             </div>
 
-            <div class="mt-8 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200">
+            <div id="user-accounts" class="mt-8 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-gray-200">
                 <div class="border-b border-gray-200 px-5 py-4">
-                    <h3 class="font-semibold text-gray-800">User role assignments</h3>
-                    <p class="mt-1 text-sm text-gray-500">Each account must have exactly one fixed portal role.</p>
+                    <h3 class="font-semibold text-gray-800">User accounts</h3>
+                    <nav aria-label="Account role groups" class="mt-3 flex flex-wrap gap-2">
+                        @foreach ($tabs as $key => $label)
+                            <a href="{{ route('roles.index', ['group' => $key]) }}#user-accounts"
+                                @if ($key === $group) aria-current="page" @endif
+                                @class(['border-b-2 px-3 py-2 text-sm font-medium focus-visible:outline-indigo-600', 'border-indigo-700 text-indigo-700' => $key === $group, 'border-transparent text-gray-600 hover:border-indigo-700 hover:text-indigo-700' => $key !== $group])>
+                                {{ $label }}
+                            </a>
+                        @endforeach
+                    </nav>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200 text-sm">
-                        <thead class="bg-gray-50 text-left text-gray-600"><tr><th class="px-5 py-3">User</th><th class="px-5 py-3">Username</th><th class="px-5 py-3">Role</th></tr></thead>
+                        <thead class="bg-gray-50 text-left text-gray-600"><tr><th class="px-5 py-3">User</th><th class="px-5 py-3">User Id</th></tr></thead>
                         <tbody class="divide-y divide-gray-100">
-                            @foreach ($users as $user)
+                            @forelse ($users as $user)
                                 <tr>
                                     <td class="px-5 py-3 font-medium text-gray-800">{{ $user->name }}</td>
                                     <td class="px-5 py-3 text-gray-600">{{ $user->username }}</td>
-                                    <td class="px-5 py-3">
-                                        <form method="POST" action="{{ route('roles.assign', $user) }}" class="flex items-center gap-2" data-password-confirmation-required>
-                                            @csrf @method('PATCH')
-                                            <select name="role" class="rounded-md border-gray-300 text-sm" @disabled(auth()->user()->is($user))>
-                                                @foreach (['admin', 'instructor', 'staff', 'student'] as $roleName)
-                                                    <option value="{{ $roleName }}" @selected($user->primaryRoleName() === $roleName)>{{ ucfirst($roleName) }}</option>
-                                                @endforeach
-                                            </select>
-                                            <button class="rounded-md bg-indigo-600 px-3 py-2 text-white disabled:opacity-50" @disabled(auth()->user()->is($user))>Save</button>
-                                        </form>
-                                    </td>
                                 </tr>
-                            @endforeach
+                            @empty
+                                <tr><td colspan="2" class="px-5 py-3 text-gray-500">No accounts in this group.</td></tr>
+                            @endforelse
+                            @if ($users->hasPages())
+                                <tr><td colspan="2" class="px-5 py-4">{{ $users->links() }}</td></tr>
+                            @endif
                         </tbody>
                     </table>
                 </div>
-                <div class="px-5 py-4">{{ $users->links() }}</div>
+
             </div>
         </div>
     </div>

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\QrCredentialService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class BackfillQrCredentials extends Command
 {
@@ -17,11 +18,17 @@ class BackfillQrCredentials extends Command
         $count = 0;
         User::where('status', 'active')
             ->whereHas('roles', fn ($q) => $q->whereIn('name', ['student', 'instructor', 'staff'])->where('guard_name', 'web'))
-            ->whereDoesntHave('qrCredentials', fn ($q) => $q->where('status', 'active'))
+            ->doesntHave('qrCredentials')
             ->chunkById(100, function ($users) use ($credentials, &$count) {
                 foreach ($users as $user) {
-                    $credentials->issue($user);
-                    $count++;
+                    $count += DB::transaction(function () use ($user, $credentials) {
+                        $locked = User::query()->lockForUpdate()->find($user->id);
+                        if (!$locked || !$locked->isAccountActive() || !$locked->hasAnyRole(['student', 'instructor', 'staff']) || $locked->qrCredentials()->exists()) {
+                            return 0;
+                        }
+                        $credentials->issue($locked);
+                        return 1;
+                    }, 3);
                 }
             });
         $this->info("Issued {$count} QR credential(s).");

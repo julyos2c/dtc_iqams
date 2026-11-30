@@ -4,15 +4,20 @@
     $portalName = $portalInstructor?->fullName() ?? $portalUser->name;
     $portalGreeting = now()->hour < 12 ? 'Good morning' : (now()->hour < 18 ? 'Good afternoon' : 'Good evening');
     $initials = collect(explode(' ', $portalName))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->implode('');
-    $excuseUnread = $portalUser->unreadNotifications()->where('type', \App\Notifications\StudentExcuseNotification::class)->count();
     $nav = [
-        ['route'=>'instructor.dashboard','label'=>'Dashboard','icon'=>'M4 5a2 2 0 012-2h3a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9 0a2 2 0 012-2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3a2 2 0 01-2-2V5zM4 16a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3zm9 1a2 2 0 012-2h3a2 2 0 012 2v2a2 2 0 01-2 2h-3a2 2 0 01-2-2v-2z'],
-        ['route'=>'instructor.attendance','label'=>'My Attendance','icon'=>'M9 12l2 2 4-4m5-4v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2m4-1h4a1 1 0 011 1v2H9V4a1 1 0 011-1h2z'],
-        ['route'=>'instructor.schedule','active'=>['instructor.schedule','instructor.subjects.*','instructor.enrollment-requests.*'],'label'=>'My Teaching Schedule','icon'=>'M8 7V3m8 4V3M5 11h14M5 5h14v16H5z'],
-        ['route'=>'instructor.summary','label'=>'Monthly Summary','icon'=>'M4 19h16M7 16V9m5 7V5m5 11v-4'],
-        ['route'=>'instructor.issues','label'=>'Attendance Issues','icon'=>'M12 9v4m0 4h.01M10.3 3.6L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z'],
-        ['route'=>'instructor.excuses.index','label'=>'Student Excuse Requests','icon'=>'M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z'],
-        ['route'=>'leave-requests.index','label'=>'Leave Requests','icon'=>'M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z'],
+        ' ' => [
+            ['route'=>'instructor.dashboard','label'=>'Dashboard','icon'=>'M4 5a2 2 0 012-2h3a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9 0a2 2 0 012-2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3a2 2 0 01-2-2V5zM4 16a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3zm9 1a2 2 0 012-2h3a2 2 0 012 2v2a2 2 0 01-2 2h-3a2 2 0 01-2-2v-2z'],
+        ],
+        'Teaching' => [
+            ['route'=>'instructor.schedule','active'=>['instructor.schedule','instructor.subjects.*','instructor.enrollment-requests.*'],'label'=>'My Teaching Schedule','icon'=>'M8 7V3m8 4V3M5 11h14M5 5h14v16H5z'],
+            ['route'=>'instructor.excuses.index','label'=>'Student Excuse Requests','icon'=>'M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z'],
+        ],
+        'Personal attendance' => [
+            ['route'=>'instructor.attendance','label'=>'My Attendance','icon'=>'M9 12l2 2 4-4m5-4v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2m4-1h4a1 1 0 011 1v2H9V4a1 1 0 011-1h2z'],
+            ['route'=>'instructor.summary','label'=>'Monthly Summary','icon'=>'M4 19h16M7 16V9m5 7V5m5 11v-4'],
+            ['route'=>'instructor.issues','label'=>'Attendance Issues','icon'=>'M12 9v4m0 4h.01M10.3 3.6L2.6 17a2 2 0 001.7 3h15.4a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z'],
+            ['route'=>'leave-requests.index','label'=>'Leave Requests','icon'=>'M7 3h10a2 2 0 012 2v16l-7-3-7 3V5a2 2 0 012-2z'],
+        ],
     ];
 @endphp
 <x-portal-document
@@ -22,19 +27,30 @@
     x-on:keydown.escape.window="sidebarOpen=false;userMenuOpen=false"
 >
 <x-toast-notifications />
-<div class="min-h-screen lg:flex">
+<div class="min-h-screen lg:flex lg:pl-[218px]">
     <div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
-    <aside :class="sidebarOpen?'translate-x-0':'-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+    <aside :class="sidebarOpen?'translate-x-0':'-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:translate-x-0">
         <div class="flex h-[92px] items-center gap-3 px-5">
             <div class="grid h-11 w-11 place-items-center rounded-full border-2 border-sky-300 bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/40">I</div>
             <div><p class="text-[26px] font-extrabold leading-none tracking-tight">IQAMS</p><p class="mt-1 text-xs font-medium text-blue-100">Instructor Portal</p></div>
             <button @click="sidebarOpen=false" class="ml-auto text-2xl lg:hidden" aria-label="Close navigation">&times;</button>
         </div>
         <nav data-sidebar-nav class="app-sidebar-nav flex-1 space-y-2 overflow-y-auto px-3 py-3" aria-label="Instructor navigation">
-            @foreach($nav as $item)
-                <a data-sidebar-link href="{{ route($item['route']) }}" @class(['flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition','bg-blue-600 text-white shadow-lg shadow-blue-950/25'=>request()->routeIs(...(array) ($item['active'] ?? $item['route'])),'text-blue-50/90 hover:bg-white/10'=>!request()->routeIs(...(array) ($item['active'] ?? $item['route']))])>
-                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}
-                </a>
+            @foreach($nav as $group => $items)
+                <section aria-labelledby="instructor-nav-{{ $loop->index }}">
+                    @if (trim($group) !== '')
+                        <h2 id="instructor-nav-{{ $loop->index }}" class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-blue-200">{{ $group }}</h2>
+                    @endif
+                    @foreach($items as $item)
+                        @php
+                            $routeName = $item['route'];
+                            $isActive = request()->routeIs(...(array) ($item['active'] ?? $routeName));
+                        @endphp
+                        <a data-sidebar-link href="{{ route($routeName) }}" @class(['flex items-center gap-3 rounded-xl px-3 py-3.5 text-[13px] font-semibold transition','bg-blue-600 text-white shadow-lg shadow-blue-950/25'=>$isActive,'text-blue-50/90 hover:bg-white/10'=>!$isActive])>
+                            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="{{ $item['icon'] }}"/></svg>{{ $item['label'] }}
+                        </a>
+                    @endforeach
+                </section>
             @endforeach
         </nav>
         <div class="px-6 pb-3 text-center text-xs italic leading-5 text-blue-100/65">“Consistency is the key<br>to excellence.”</div>
@@ -49,8 +65,6 @@
                     <p class="flex items-center gap-2 font-semibold"><x-heroicon-o-calendar-days class="h-4 w-4 text-blue-600" />{{ now()->format('l, F j, Y') }}</p>
                 </div>
                 <x-leave-notification-bell />
-                @php $excuseUnread = $portalUser->unreadNotifications()->where('type', \App\Notifications\StudentExcuseNotification::class)->count(); @endphp
-                <a href="{{ route('instructor.excuses.index') }}" class="text-xs font-semibold text-blue-700" aria-label="Student excuse notifications">Excuses @if($excuseUnread)<span class="rounded-full bg-red-600 px-2 py-1 text-white">{{ $excuseUnread }}</span>@endif</a>
                 <div class="relative" @click.outside="userMenuOpen = false">
                     <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu" class="h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="48" height="48" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="{{ $portalName }}">@else<span class="grid h-full place-items-center font-bold">{{ $initials }}</span>@endif</button>
                     <div x-show="userMenuOpen" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200" aria-label="Account menu">

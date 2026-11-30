@@ -39,7 +39,7 @@ class Phase2IdentityAuthorizationTest extends TestCase
     public function test_role_assignment_updates_the_compatibility_mirror_and_audit_log(): void
     {
         $admin = $this->user('admin');
-        $student = $this->user('student');
+        $student = User::factory()->create();
 
         app(RoleAssignmentService::class)->assign($student, 'staff', $admin);
 
@@ -154,7 +154,12 @@ class Phase2IdentityAuthorizationTest extends TestCase
         $old = $credentials->issue($student);
         $oldValue = $credentials->plainText($old);
 
-        $this->artisan('qr:rotate --user='.$student->id)
+        $admin = $this->user('admin');
+        $this->artisan('qr:rotate', ['--user' => $student->id])->assertExitCode(2);
+        $options = ['--user' => $student->id, '--admin' => $admin->username, '--reason' => 'Damaged ID'];
+        $this->artisan('qr:rotate', $options)->expectsQuestion('Administrator password', 'wrong')->assertExitCode(1);
+        $this->assertSame('active', $old->fresh()->status);
+        $this->artisan('qr:rotate', $options)->expectsQuestion('Administrator password', 'password')
             ->assertExitCode(0)
             ->expectsOutputToContain('Plaintext values were not displayed.');
 

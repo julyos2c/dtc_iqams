@@ -118,7 +118,7 @@ class Phase6VerificationTest extends TestCase
         $oldCredential = $credentials->issue($student);
         $oldValue = $credentials->plainText($oldCredential);
 
-        $credentials->regenerate($student);
+        $credentials->regenerate($student, $this->user('admin'), 'Damaged ID');
 
         try {
             app(QrIdentityResolver::class)->resolve($oldValue);
