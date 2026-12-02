@@ -62,13 +62,14 @@
                                     <td class="hidden break-words text-gray-600 !align-top md:table-cell" title="{{ $staff->officeUnit?->name ?? 'Not assigned' }}">{{ $staff->officeUnit?->code ?: ($staff->officeUnit?->name ?? 'Not assigned') }}</td>
                                     <td>
                                         <x-student-status :status="$staff->user->status" />
-                                        @if ($staff->user->must_change_password)
-                                            <span class="mt-1 block text-xs font-medium text-amber-700">Password setup required</span>
-                                        @endif
+                                        <x-account-access-status :access="$accountAccess[$staff->user_id] ?? null" />
                                     </td>
                                     <td class="text-right">
                                         <x-action-menu :delete-action="route('non-teaching-staff.destroy', $staff)" :toggle-action="route('users.status.update', $staff->user)" :next-status="$staff->user->isAccountActive() ? 'inactive' : 'active'"
                                             :is-active="$staff->user->isAccountActive()" :requires-password-confirmation="true" :delete-name="$staff->fullName()">
+                                            @if ($accountAccess[$staff->user_id]['action'] ?? null)
+                                                <x-slot:reset><form method="POST" action="{{ route('users.password.reset', $staff->user) }}" data-password-confirmation-required>@csrf<button type="submit">{{ $accountAccess[$staff->user_id]['action'] }}</button></form></x-slot:reset>
+                                            @endif
                                             <x-slot:qr><button type="button" @click="$dispatch('manage-qr', {{ Illuminate\Support\Js::from(['id' => $staff->user_id, 'role' => 'Staff', 'avatar' => $staff->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg'), 'detail_label' => 'Office / Unit', 'detail' => $staff->officeUnit?->code ?: ($staff->officeUnit?->name ?? 'Not assigned')]) }})">Manage QR Code</button></x-slot:qr>
                                             <x-slot:edit><button type="button"
                                                     @click="editModal = {{ Illuminate\Support\Js::from(['show' => true, 'id' => $staff->id, 'office_unit_id' => (string) $staff->office_unit_id, 'employee_no' => $staff->employee_no, 'name_prefix' => $staff->name_prefix ?? '', 'first_name' => $staff->first_name, 'middle_name' => $staff->middle_name ?? '', 'last_name' => $staff->last_name, 'name_suffix' => $staff->name_suffix ?? '', 'email' => $staff->user->email ?? '', 'avatar_url' => $staff->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg')]) }}">Edit</button></x-slot:edit>

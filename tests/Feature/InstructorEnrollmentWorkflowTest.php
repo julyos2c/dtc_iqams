@@ -140,8 +140,10 @@ class InstructorEnrollmentWorkflowTest extends TestCase
         $service = app(EnrollmentReviewService::class);
         $result = $service->review($request, $this->admin, 'approved', null);
         $student = Student::where('student_no', 'NEW-001')->firstOrFail();
-        $this->assertSame('Student@NEW-001', $result['temporary_password']);
+        $this->assertArrayNotHasKey('temporary_password', $result);
+        $this->assertTrue($result['invitation_queued']);
         $this->assertTrue($student->user->must_change_password);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Student@NEW-001', $student->user->password));
         $this->assertDatabaseCount('qr_credentials', 1);
         $this->assertDatabaseCount('student_schedule_enrollments', 1);
         $eligibility = app(StudentScheduleEligibility::class);

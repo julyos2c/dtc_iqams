@@ -17,12 +17,12 @@
                     <div class="relative shrink-0">
                         <div class="grid h-[88px] w-[88px] place-items-center overflow-hidden rounded-full border-4 border-white bg-teal-100 text-3xl font-semibold text-teal-900 sm:h-32 sm:w-32 sm:text-5xl">
                             @if (Auth::user()->avatar_url)
-                                <img src="{{ Auth::user()->avatar_url }}" alt="Current profile photo" class="h-full w-full object-cover">
+                                <img id="profile-avatar-image" src="{{ Auth::user()->avatar_url }}" alt="Current profile photo" class="h-full w-full object-cover">
                             @else
                                 {{ strtoupper(substr($student->first_name, 0, 1)) }}
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('student.profile.photo') }}" enctype="multipart/form-data" class="absolute bottom-0 right-0">
+                        <form method="POST" action="{{ route('student.profile.photo') }}" enctype="multipart/form-data" class="absolute bottom-0 right-0" data-offline-sync="profile.avatar" data-offline-avatar-path="{{ Auth::user()->avatar_path }}" data-offline-preview="#profile-avatar-image" data-offline-message="#profile-offline-messages">
                             @csrf
                             @method('PUT')
                             <input id="profile-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" x-ref="avatarInput" @change="if ($event.target.files.length) $el.form.requestSubmit()">
@@ -46,6 +46,7 @@
         @error('avatar')
             <p role="alert" class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{{ $message }}</p>
         @enderror
+        <div id="profile-offline-messages"></div>
         <div class="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
             <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div class="flex items-center gap-4 border-b border-slate-200 pb-5"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800"><x-heroicon-o-academic-cap class="h-6 w-6" /></span><div><h3 class="text-lg font-bold text-slate-900">Academic Information</h3><p class="text-sm text-slate-500">Your current academic details.</p></div></div>
@@ -56,8 +57,28 @@
                 </dl>
             </section>
             <section class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div class="flex items-center gap-4 border-b border-slate-200 pb-5"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800"><x-heroicon-o-envelope class="h-6 w-6" /></span><div><h3 class="text-lg font-bold text-slate-900">Contact Information</h3><p class="text-sm text-slate-500">Your registered email address.</p></div></div>
-                <dl><div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 border-b border-slate-200 py-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.5fr)] md:items-center"><x-heroicon-o-envelope class="h-5 w-5 text-slate-500" /><dt class="text-sm text-slate-500">Email</dt><dd class="col-start-2 mt-1 min-w-0 break-all text-sm font-semibold text-slate-900 md:col-start-auto md:mt-0">{{ Auth::user()->email }}</dd></div></dl>
+                <div class="flex items-center gap-4 border-b border-slate-200 pb-5"><span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800"><x-heroicon-o-envelope class="h-6 w-6" /></span><div><h3 class="text-lg font-bold text-slate-900">Contact Information</h3><p class="text-sm text-slate-500">Your registered email address and contact number.</p></div></div>
+                <dl><div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 border-b border-slate-200 py-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.5fr)] md:items-center"><x-heroicon-o-envelope class="h-5 w-5 text-slate-500" /><dt class="text-sm text-slate-500">Email</dt><dd class="col-start-2 mt-1 min-w-0 break-all text-sm font-semibold text-slate-900 md:col-start-auto md:mt-0">{{ Auth::user()->email }}</dd></div>
+                    <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 border-b border-slate-200 py-4 md:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.5fr)] md:items-center"><x-heroicon-o-phone class="h-5 w-5 text-slate-500" /><dt class="text-sm text-slate-500">Contact number</dt><dd class="col-start-2 mt-1 min-w-0 break-all text-sm font-semibold text-slate-900 md:col-start-auto md:mt-0">{{ $student->contact_number ?: 'Not provided' }}</dd></div></dl>
+                <details class="mt-4" @if ($errors->has('email') || $errors->has('contact_number')) open @endif>
+                    <summary class="cursor-pointer text-sm font-semibold text-teal-800 hover:text-teal-950">Update contact information</summary>
+                    <form method="POST" action="{{ route('student.profile.contact') }}" class="mt-3 space-y-3" data-offline-sync="student.contact" data-offline-fields="email,contact_number"
+                        data-offline-original='@json(['email' => Auth::user()->email, 'contact_number' => $student->contact_number])'>
+                        @csrf
+                        @method('PATCH')
+                        <div>
+                            <x-input-label for="contact-email" value="Email" />
+                            <x-text-input id="contact-email" name="email" type="email" class="mt-1 block w-full" :value="old('email', Auth::user()->email)" required autocomplete="email" />
+                            <x-input-error class="mt-1" :messages="$errors->get('email')" />
+                        </div>
+                        <div>
+                            <x-input-label for="contact-number" value="Contact number" />
+                            <x-text-input id="contact-number" name="contact_number" type="tel" class="mt-1 block w-full" :value="old('contact_number', $student->contact_number)" maxlength="30" autocomplete="tel" />
+                            <x-input-error class="mt-1" :messages="$errors->get('contact_number')" />
+                        </div>
+                        <x-primary-button>Save contact information</x-primary-button>
+                    </form>
+                </details>
             </section>
         </div>
         @unless (Auth::user()->isAccountActive())

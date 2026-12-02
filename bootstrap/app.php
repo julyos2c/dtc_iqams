@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'scanner.terminal' => RequireScannerTerminal::class,
             'scanner.throttle' => ThrottleScannerRequests::class,
+            'offline.page' => \App\Http\Middleware\MarkOfflineCapablePage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

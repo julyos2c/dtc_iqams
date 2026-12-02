@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Notifications\EnrollmentApprovedNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class EnrollmentReviewService
@@ -32,7 +31,7 @@ class EnrollmentReviewService
             if ($request->status !== 'pending') {
                 throw ValidationException::withMessages(['request' => 'Only pending requests can be reviewed.']);
             }
-            $password = null;
+            $invited = false;
             if ($decision === 'approved') {
                 app(EnrollmentWorkflow::class)->requireEnabled();
                 $meetings = Schedule::active()->where('recurring_schedule_group_id', $request->recurring_schedule_group_id)->lockForUpdate()->get();
@@ -65,17 +64,21 @@ class EnrollmentReviewService
                     if (User::whereRaw('LOWER(email) = ?', [$details['email']])->orWhereRaw('UPPER(TRIM(username)) = ?', [$identity->student_no])->exists()) {
                         throw ValidationException::withMessages(['identity' => 'The email or username belongs to another account. Resolve the conflict before approval.']);
                     }
-                    $password = 'Student@'.$identity->student_no;
+                    // The student number is the username; the password stays undisclosed
+                    // until the student activates the account from the invitation email.
+                    $invited = true;
                     $user = User::create([
                         'username' => $identity->student_no, 'email' => $details['email'],
                         'name' => trim($details['first_name'].' '.$details['last_name'].' '.($details['name_suffix'] ?? '')),
-                        'password' => Hash::make($password), 'status' => 'active',
+                        'password' => AccountProvisioning::undisclosedPasswordHash(), 'status' => 'active',
                     ]);
                     $user->forceFill(['must_change_password' => true, 'password_changed_at' => null, 'email_verified_at' => null])->save();
                     app(RoleAssignmentService::class)->assign($user, 'student', $actor);
                     $student = Student::create(collect($details)->except(['email'])->all() + ['user_id' => $user->id, 'status' => 'active', 'qr_code' => null]);
                     app(QrCredentialService::class)->issue($user, $actor);
                     app(AuditLogger::class)->record('account.activated', $user, ['registration_request_id' => $request->registration_request_id], $actor);
+                    // Dispatched only if this transaction attempt commits.
+                    app(AccountInvitationService::class)->queue($user, $actor);
                 }
                 $identity->update(['student_id' => $student->id]);
                 if ($request->registration && $request->registration->status !== 'approved') {
@@ -109,13 +112,8 @@ class EnrollmentReviewService
             }
             DB::afterCommit(fn () => app(AttendanceSummaryCache::class)->invalidateStudentContext());
 
-            return array_filter(['id' => $request->id, 'status' => $decision, 'username' => $password ? $identity->student_no : null, 'temporary_password' => $password], fn ($value) => $value !== null);
+            return array_filter(['id' => $request->id, 'status' => $decision, 'username' => $invited ? $identity->student_no : null, 'invitation_queued' => $invited ?: null], fn ($value) => $value !== null);
         }, 3);
-
-        if (isset($result['temporary_password'])) {
-            $user = User::where('username', $result['username'])->firstOrFail();
-            $result['credentials_email_sent'] = app(AccountCredentialsSender::class)->send($user, $result['temporary_password']);
-        }
 
         return $result;
     }

@@ -31,6 +31,7 @@ class ForcePasswordController
         ])->save();
 
         $audit->record('account.password_changed', $user, ['source' => 'forced_change'], $user, $request);
+        app(\App\Services\PasswordChangeNotifier::class)->notify($user);
         $request->session()->regenerate();
 
         return redirect()->route('dashboard')->with('status', 'password-updated');

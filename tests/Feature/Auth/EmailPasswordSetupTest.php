@@ -138,22 +138,23 @@ class EmailPasswordSetupTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
-    public function test_admin_reset_revokes_password_tokens_and_existing_sessions(): void
+    public function test_admin_link_for_unactivated_account_revokes_old_links_and_sessions_without_revealing_a_password(): void
     {
         Queue::fake();
         $admin = $this->user('admin');
         $user = $this->user();
+        $user->forceFill(['must_change_password' => true, 'password_changed_at' => null])->saveQuietly();
         $oldToken = Password::createToken($user);
         $oldRemember = $user->remember_token;
         $this->actingAs($admin)->withSession(['auth.password_confirmed_at' => time()])
-            ->post(route('users.password.reset', $user))->assertRedirect()->assertSessionHas('generated_password', 'Student@'.$user->username);
+            ->post(route('users.password.reset', $user))->assertRedirect()->assertSessionMissing('generated_password');
         $user->refresh();
         $this->assertFalse(Hash::check('password', $user->password));
-        $this->assertTrue(Hash::check('Student@'.$user->username, $user->password));
+        $this->assertFalse(Hash::check('Student@'.$user->username, $user->password));
         $this->assertFalse(Password::tokenExists($user, $oldToken));
         $this->assertNotSame($oldRemember, $user->remember_token);
         $this->assertSame(1, $user->session_version);
-        Queue::assertNothingPushed();
+        Queue::assertPushed(SendPasswordResetLink::class, fn ($job) => $job->userId === $user->id && $job->expectedSessionVersion === 1);
         $this->actingAs($user)->withSession(['auth.session_version' => 0])->get(route('dashboard'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
@@ -201,13 +202,27 @@ class EmailPasswordSetupTest extends TestCase
     {
         $user = $this->user();
         (new SendPasswordResetLink($user->id, 0))->handle();
-        $message = Notification::sent($user, ResetPassword::class)->first()->toMail($user);
-        $this->assertSame('IQAMS: Set your password', $message->subject);
-        $this->assertStringContainsString($user->username, implode(' ', $message->introLines));
-        $this->assertStringContainsString('60 minutes', implode(' ', $message->outroLines));
-        $this->assertStringContainsString(route('password.request'), implode(' ', $message->outroLines));
+        $notification = Notification::sent($user, ResetPassword::class)->first();
+        $message = $notification->toMail($user);
+        $this->assertSame('IQAMS: Reset your password', $message->subject);
+        $html = (string) $message->render();
+        $this->assertStringContainsString($user->username, $html);
+        $this->assertStringContainsString('60 minutes', $html);
+        $this->assertStringContainsString(route('password.request'), $html);
+        $this->assertStringContainsString('/reset-password/'.$notification->token, $message->actionUrl);
         $this->assertDatabaseHas('audit_logs', ['action' => 'account.password_link_delivery']);
-        $this->assertStringNotContainsString(Notification::sent($user, ResetPassword::class)->first()->token, AuditLog::all()->toJson());
+        $this->assertStringNotContainsString($notification->token, AuditLog::all()->toJson());
+
+        // Accounts that never chose a password receive the activation invitation instead.
+        $invitee = $this->user();
+        $invitee->forceFill(['must_change_password' => true, 'password_changed_at' => null])->saveQuietly();
+        (new SendPasswordResetLink($invitee->id, 0))->handle();
+        $invitation = Notification::sent($invitee, ResetPassword::class)->first()->toMail($invitee);
+        $this->assertSame('IQAMS: Activate your account', $invitation->subject);
+        $html = (string) $invitation->render();
+        $this->assertStringContainsString('Activate my account', $html);
+        $this->assertStringContainsString($invitee->username, $html);
+        $this->assertStringContainsString('administrators, will know', $html);
     }
 
     public function test_delivery_failure_is_sanitized_preserves_old_token_and_can_retry(): void
@@ -271,7 +286,7 @@ class EmailPasswordSetupTest extends TestCase
         $messages = $transport->messages();
         $this->assertCount(1, $messages);
         $message = $messages->first()->getOriginalMessage();
-        $this->assertSame('IQAMS: Set your password', $message->getSubject());
+        $this->assertSame('IQAMS: Reset your password', $message->getSubject());
         $this->assertStringContainsString($user->username, $message->getHtmlBody());
         $this->assertStringContainsString('60 minutes', $message->getHtmlBody());
     }

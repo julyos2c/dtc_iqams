@@ -55,7 +55,7 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'active', 'password.changed'])->name('dashboard');
 
 Route::middleware(['auth', 'active', 'password.changed', 'redirect.non-admin.profile', 'role:admin'])->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile', [ProfileController::class, 'edit'])->middleware('offline.page')->name('profile.edit');
     Route::view('/settings', 'admin.settings')->name('admin.settings');
     Route::patch('/profile', [MyProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -63,7 +63,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'redirect.non-admin.pro
 
 Route::middleware(['auth', 'active', 'password.changed', 'role:instructor|staff|student'])->group(function () {
     Route::get('/my-id-card', [IdCardController::class, 'show'])->name('id-card.show');
-    Route::get('/my-profile', [MyProfileController::class, 'edit'])->name('my-profile.edit');
+    Route::get('/my-profile', [MyProfileController::class, 'edit'])->middleware('offline.page')->name('my-profile.edit');
     Route::patch('/my-profile', [MyProfileController::class, 'update'])->name('my-profile.update');
 });
 
@@ -212,7 +212,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:student'])->prefi
     Route::get('dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
     Route::get('dashboard/realtime', [StudentDashboardController::class, 'realtime'])->name('dashboard.realtime');
     Route::get('schedule', [StudentScheduleController::class, 'index'])->name('schedule');
-    Route::get('profile', [StudentProfileController::class, 'show'])->name('profile');
+    Route::get('profile', [StudentProfileController::class, 'show'])->middleware('offline.page')->name('profile');
     Route::get('profile/qr', [StudentProfileController::class, 'qr'])->name('profile.qr');
     Route::patch('profile/contact', [StudentProfileController::class, 'updateContact'])->name('profile.contact');
     Route::put('profile/photo', [StudentProfileController::class, 'updatePhoto'])->name('profile.photo');
@@ -228,9 +228,9 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:staff'])->prefix(
     Route::get('attendance/history', [StaffAttendanceController::class, 'history'])->name('attendance.history');
     Route::get('attendance/summary', [StaffAttendanceController::class, 'summary'])->name('attendance.summary');
     Route::get('attendance/issues', [StaffAttendanceController::class, 'issues'])->name('attendance.issues');
-    Route::get('profile', [MyProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('profile', [MyProfileController::class, 'edit'])->middleware('offline.page')->name('profile.edit');
     Route::patch('profile', [MyProfileController::class, 'update'])->name('profile.update');
-    Route::get('settings', [MyProfileController::class, 'staffSettings'])->name('settings');
+    Route::get('settings', [MyProfileController::class, 'staffSettings'])->middleware('offline.page')->name('settings');
     Route::patch('settings', [MyProfileController::class, 'update'])->name('settings.update');
     Route::get('leave-requests', [LeaveRequestController::class, 'index'])->name('leave-requests.index');
     Route::post('leave-requests', [LeaveRequestController::class, 'store'])->name('leave-requests.store');
@@ -241,7 +241,7 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:instructor'])->pr
     Route::get('excuses', [\App\Http\Controllers\StudentExcuseController::class, 'instructorIndex'])->name('excuses.index');
     Route::patch('excuses/{decision}', [\App\Http\Controllers\StudentExcuseController::class, 'decide'])->name('excuses.decide');
     Route::get('excuses/attachment/{excuse}', [\App\Http\Controllers\StudentExcuseController::class, 'attachment'])->name('excuses.attachment');
-    Route::get('settings', [MyProfileController::class, 'settings'])->name('settings');
+    Route::get('settings', [MyProfileController::class, 'settings'])->middleware('offline.page')->name('settings');
     Route::patch('settings/email', [MyProfileController::class, 'updateEmail'])->name('settings.email');
     Route::get('subjects', [\App\Http\Controllers\InstructorSubjectRosterController::class, 'index'])->name('subjects.index');
     Route::get('subjects/{groupId}', [\App\Http\Controllers\InstructorSubjectRosterController::class, 'show'])->whereUuid('groupId')->middleware('throttle:60,1')->name('subjects.show');
@@ -270,5 +270,18 @@ Route::middleware(['auth', 'active', 'password.changed', 'role:instructor'])->pr
     Route::get('schedule/{schedule}/attendance/view', [InstructorAttendanceController::class, 'classAttendancePage'])->name('schedule.attendance.view');
     Route::get('schedule/{schedule}/attendance/download', [InstructorAttendanceController::class, 'downloadClassAttendance'])->name('schedule.attendance.download');
 });
+
+// Offline-first synchronization (supported self-service profile changes).
+Route::middleware(['auth', 'active'])->prefix('offline-sync')->name('offline-sync.')->controller(\App\Http\Controllers\OfflineSyncController::class)->group(function () {
+    Route::get('ping', 'ping')->middleware('throttle:120,1')->name('ping');
+    Route::get('key', 'key')->middleware('throttle:30,1')->name('key');
+    // Protected by the web group's request-forgery check (same-origin Sec-Fetch-Site, sent by pages
+    // and the service worker), plus a required X-IQAMS-Sync header, a JSON body and a payload
+    // encrypted with the signed-in account's key. No CSRF token is stored for background sync.
+    Route::post('transactions', 'store')->middleware(['password.changed', 'throttle:60,1'])->name('transactions.store');
+    Route::post('transactions/{transaction:uuid}/resolve', 'resolve')->middleware(['password.changed', 'throttle:30,1'])->name('transactions.resolve');
+});
+Route::get('admin/offline-sync', [\App\Http\Controllers\OfflineSyncController::class, 'review'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:admin', 'permission:manage-users'])->name('admin.offline-sync.index');
 
 require __DIR__.'/auth.php';

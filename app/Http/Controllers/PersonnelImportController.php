@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\AccountCredentialsSender;
 use App\Services\AuditLogger;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -87,7 +86,7 @@ abstract class PersonnelImportController extends Controller
         return view('instructors.import', compact('preview', 'token') + ['staff' => static::ROLE === 'staff']);
     }
 
-    public function confirm(Request $request, AccountCredentialsSender $sender)
+    public function confirm(Request $request)
     {
         $token = $request->validate(['token' => 'required|uuid'])['token'];
         $key = $this->key($request, $token);
@@ -100,9 +99,10 @@ abstract class PersonnelImportController extends Controller
                 $accounts = [];
                 foreach ($rows as $row) {
                     $data = Validator::make($row, static::REGISTRATION::rules())->validate();
-                    [$user, $password] = app(static::REGISTRATION)->create($data, $request->user());
+                    // Each registration queues its own activation invitation after commit.
+                    $user = app(static::REGISTRATION)->create($data, $request->user());
                     app(AuditLogger::class)->record('account.created', $user, ['role' => static::ROLE], $request->user(), $request);
-                    $accounts[] = [$user, $password];
+                    $accounts[] = $user;
                 }
                 return $accounts;
             });
@@ -110,13 +110,8 @@ abstract class PersonnelImportController extends Controller
             return redirect()->route(static::PREFIX.'.import')->with('error', 'Account or assignment data changed. Preview the file again to see the affected rows.');
         }
         Cache::forget($key);
-        $failed = 0;
-        foreach ($accounts as [$user, $password]) {
-            if (! $sender->send($user, $password)) {
-                $failed++;
-            }
-        }
-        return redirect()->route(static::PREFIX.'.index')->with('success', count($accounts).' '.static::ROLE.' accounts imported. '.($failed ? "$failed credentials email(s) could not be sent." : 'Credentials emails sent.'));
+
+        return redirect()->route(static::PREFIX.'.index')->with('success', count($accounts).' '.static::ROLE.' accounts imported. Activation emails with private password setup links have been queued; check each account\'s email status for delivery.');
     }
 
     private function key(Request $request, string $token): string

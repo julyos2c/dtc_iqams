@@ -36,6 +36,7 @@ class PasswordController extends Controller
             $user,
             $request,
         );
+        app(\App\Services\PasswordChangeNotifier::class)->notify($user);
         $request->session()->regenerate();
 
         return back()->with('status', 'password-updated');

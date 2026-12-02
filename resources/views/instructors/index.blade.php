@@ -64,13 +64,14 @@
                                     <td class="hidden break-words text-gray-600 !align-top md:table-cell" title="{{ $instructor->department->department_name ?? '—' }}">{{ $instructor->department->department_code ?? $instructor->department->department_name ?? '—' }}</td>
                                     <td>
                                         <x-student-status :status="$instructor->user->status" />
-                                        @if ($instructor->user->must_change_password)
-                                            <span class="mt-1 block text-xs font-medium text-amber-700">Password setup required</span>
-                                        @endif
+                                        <x-account-access-status :access="$accountAccess[$instructor->user_id] ?? null" />
                                     </td>
                                     <td class="text-right">
                                         <x-action-menu :delete-action="route('instructors.destroy', $instructor)" :toggle-action="route('users.status.update', $instructor->user)" :next-status="$instructor->user->isAccountActive() ? 'inactive' : 'active'"
                                             :is-active="$instructor->user->isAccountActive()" :requires-password-confirmation="true" :delete-name="$instructor->fullName()">
+                                            @if ($accountAccess[$instructor->user_id]['action'] ?? null)
+                                                <x-slot:reset><form method="POST" action="{{ route('users.password.reset', $instructor->user) }}" data-password-confirmation-required>@csrf<button type="submit">{{ $accountAccess[$instructor->user_id]['action'] }}</button></form></x-slot:reset>
+                                            @endif
                                             <x-slot:qr><button type="button" @click="$dispatch('manage-qr', {{ Illuminate\Support\Js::from(['id' => $instructor->user_id, 'role' => 'Instructor', 'avatar' => $instructor->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg'), 'detail_label' => 'Department', 'detail' => $instructor->department->department_code ?? $instructor->department->department_name ?? 'Not assigned']) }})">Manage QR Code</button></x-slot:qr>
                                             <x-slot:edit><button type="button"
                                                     @click="editModal = {{ Illuminate\Support\Js::from(['show' => true, 'id' => $instructor->id, 'employee_no' => $instructor->employee_no, 'email' => $instructor->user->email ?? '', 'department_id' => (string) $instructor->department_id, 'name_prefix' => $instructor->name_prefix ?? '', 'first_name' => $instructor->first_name, 'middle_name' => $instructor->middle_name ?? '', 'last_name' => $instructor->last_name, 'professional_credentials' => $instructor->professional_credentials ?? '', 'avatar_url' => $instructor->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg')]) }}">Edit</button></x-slot:edit>

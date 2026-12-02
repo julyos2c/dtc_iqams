@@ -60,13 +60,14 @@
                                     <td>
                                         <x-student-status :status="$student->user->status" />
                                         <span class="mt-1 block text-xs font-medium text-gray-600">{{ ucfirst($student->enrollment_type) }}</span>
-                                        @if ($student->user->must_change_password)
-                                            <span class="mt-1 block text-xs font-medium text-amber-700">Password setup required</span>
-                                        @endif
+                                        <x-account-access-status :access="$accountAccess[$student->user_id] ?? null" />
                                     </td>
                                     <td class="text-right">
                                         <x-action-menu :delete-action="route('students.destroy', $student)" :toggle-action="route('users.status.update', $student->user)" :next-status="$student->user->isAccountActive() ? 'inactive' : 'active'"
                                             :is-active="$student->user->isAccountActive()" :requires-password-confirmation="true" :delete-name="$student->fullName()">
+                                            @if ($accountAccess[$student->user_id]['action'] ?? null)
+                                                <x-slot:reset><form method="POST" action="{{ route('users.password.reset', $student->user) }}" data-password-confirmation-required>@csrf<button type="submit">{{ $accountAccess[$student->user_id]['action'] }}</button></form></x-slot:reset>
+                                            @endif
                                             <x-slot:qr><button type="button" @click="$dispatch('manage-qr', {{ Illuminate\Support\Js::from(['id' => $student->user_id, 'role' => 'Student', 'avatar' => $student->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg'), 'detail_label' => 'Academic Info', 'detail' => ($student->course->course_code ?? 'Not assigned').' / '.($student->section->section_name ?? 'Not assigned')]) }})">Manage QR Code</button></x-slot:qr>
                                             <x-slot:edit><button type="button"
                                                     @click="editModal = {{ Illuminate\Support\Js::from(['show' => true, 'id' => $student->id, 'course_id' => (string) $student->course_id, 'section_id' => (string) $student->section_id, 'enrollment_type' => $student->enrollment_type, 'enrollment_group_ids' => $student->scheduleEnrollments->pluck('recurring_schedule_group_id')->values(), 'student_no' => $student->student_no, 'email' => $student->user->email ?? '', 'first_name' => $student->first_name, 'last_name' => $student->last_name, 'middle_name' => $student->middle_name, 'name_suffix' => $student->name_suffix ?? '', 'status' => $student->status, 'avatar_url' => $student->user->avatar_thumbnail_url ?? asset('images/default-avatar.svg')]) }}">Edit</button></x-slot:edit>

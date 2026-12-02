@@ -21,7 +21,7 @@ while (microtime(true) < $input['start_at']) {
 }
 try {
     $result = app(EnrollmentReviewService::class)->review(EnrollmentRequest::findOrFail($input['request_id']), User::findOrFail($input['actor_id']), 'approved', null);
-    echo json_encode(['status' => $result['status'], 'activated' => isset($result['temporary_password'])], JSON_THROW_ON_ERROR);
+    echo json_encode(['status' => $result['status'], 'activated' => ! empty($result['invitation_queued'])], JSON_THROW_ON_ERROR);
 } catch (Throwable) {
     echo json_encode(['status' => 'failed', 'activated' => false]);
     exit(1);

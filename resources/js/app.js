@@ -3,8 +3,10 @@
 import Alpine from 'alpinejs';
 import { startLiveNotifications } from './live-notifications';
 import { userManagementSearch } from './user-management-search';
+import { offlineSync } from './offline-sync';
 
 Alpine.data('userManagementSearch', userManagementSearch);
+Alpine.data('offlineSync', offlineSync);
 
 Alpine.data('leaveTypeSelect', () => ({
     open: false,

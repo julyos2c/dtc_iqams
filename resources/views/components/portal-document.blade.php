@@ -17,11 +17,13 @@
     <!-- Fonts -->
     <link rel="stylesheet" href="{{ asset('fonts/poppins/fonts.css') }}">
 
+    @auth<script src="{{ asset('offline/iqams-offline-core.js') }}?v=1"></script>@endauth
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body {{ $attributes->class($bodyClass) }} x-data="{{ $alpineData }}">
     {{ $slot }}
     <x-logout-confirmation />
+    <x-offline-sync />
     <x-service-worker />
 </body>
 </html>
