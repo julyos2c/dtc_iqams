@@ -102,7 +102,9 @@ Alpine.data('existingStudentSearch', (searchUrl, addUrl) => ({
     },
     async add(student) {
         if (this.adding !== null || student.status !== 'available') return; this.adding = student.id; this.error = '';
-        const body = new FormData(); body.set('_token', this.$el.querySelector('[name=_token]').value); body.set('student_id', student.id);
+        const csrfToken = this.$el.querySelector('[name=_token]')?.value || document.querySelector('meta[name="csrf-token"]')?.content;
+        if (!csrfToken) { this.error = 'Unable to add student. Reload the page and try again.'; this.adding = null; return; }
+        const body = new FormData(); body.set('_token', csrfToken); body.set('student_id', student.id);
         try {
             const response = await fetch(addUrl, { method: 'POST', body, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
             const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Unable to add student. Please try again.');

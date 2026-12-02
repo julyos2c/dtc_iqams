@@ -2,7 +2,6 @@
     $portalUser = Auth::user();
     $portalInstructor = $portalUser->instructor;
     $portalName = $portalInstructor?->fullName() ?? $portalUser->name;
-    $portalGreeting = now()->hour < 12 ? 'Good morning' : (now()->hour < 18 ? 'Good afternoon' : 'Good evening');
     $initials = collect(explode(' ', $portalName))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->implode('');
     $nav = [
         ' ' => [
@@ -31,7 +30,7 @@
     <div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
     <aside :class="sidebarOpen?'translate-x-0':'-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:translate-x-0">
         <div class="flex h-[92px] items-center gap-3 px-5">
-            <div class="grid h-11 w-11 place-items-center rounded-full border-2 border-sky-300 bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/40">I</div>
+            <x-application-logo class="h-8 w-8 shrink-0 text-indigo-600" />
             <div><p class="text-[26px] font-extrabold leading-none tracking-tight">IQAMS</p><p class="mt-1 text-xs font-medium text-blue-100">Instructor Portal</p></div>
             <button @click="sidebarOpen=false" class="ml-auto text-2xl lg:hidden" aria-label="Close navigation">&times;</button>
         </div>
@@ -57,16 +56,18 @@
         <form method="POST" action="{{ route('logout') }}" class="border-t border-white/10 p-3">@csrf<button class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-blue-50/85 hover:bg-white/10"><x-heroicon-o-arrow-right-start-on-rectangle class="h-5 w-5" />Logout</button></form>
     </aside>
     <div class="min-w-0 flex-1">
-        <header @class(['sticky top-0 z-30 flex min-w-0 items-center bg-white px-3 sm:px-7 lg:px-8', 'min-h-[64px]' => request()->routeIs('instructor.schedule'), 'min-h-[64px] sm:min-h-[72px]' => !request()->routeIs('instructor.schedule')])>
+        <header @class(['sticky top-0 z-30 flex min-w-0 items-center border-b border-slate-200 bg-white px-3 sm:px-7 lg:px-8', 'min-h-[64px]' => request()->routeIs('instructor.schedule'), 'min-h-[64px] sm:min-h-[72px]' => !request()->routeIs('instructor.schedule')])>
             <button @click="sidebarOpen=true" class="mr-4 rounded-lg bg-slate-50 p-2.5 text-[#15355e] hover:bg-slate-100 lg:hidden" aria-label="Open navigation"><x-heroicon-o-bars-3 class="h-6 w-6" /></button>
-            <div class="min-w-0"><h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl">{{ $title === 'Dashboard' ? $portalGreeting.', '.$portalName.'! ' : $title }}</h1><p class="mt-1 text-xs text-slate-500 sm:text-sm">Teaching Personnel <span class="mx-2">•</span> {{ $portalInstructor?->department?->department_name ?? 'Department not assigned' }}</p></div>
+            <div class="min-w-0"><h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl">{{ $title }}</h1><p class="mt-1 text-xs text-slate-500 sm:text-sm">{{ $title === 'Dashboard' ? 'Overview of your attendance and class schedule' : 'Teaching Personnel • '.($portalInstructor?->department?->department_name ?? 'Department not assigned') }}</p></div>
             <div class="ml-2 flex shrink-0 items-center gap-2 sm:ml-auto sm:gap-6">
-                <div @class(['hidden rounded-lg bg-slate-50 px-3 text-xs text-[#17345c] ring-1 ring-slate-200/80 md:block', 'py-1.5' => request()->routeIs('instructor.schedule'), 'py-2' => !request()->routeIs('instructor.schedule')])>
-                    <p class="flex items-center gap-2 font-semibold"><x-heroicon-o-calendar-days class="h-4 w-4 text-blue-600" />{{ now()->format('l, F j, Y') }}</p>
-                </div>
                 <x-leave-notification-bell />
+                <span class="hidden h-10 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
                 <div class="relative" @click.outside="userMenuOpen = false">
-                    <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu" class="h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="48" height="48" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="{{ $portalName }}">@else<span class="grid h-full place-items-center font-bold">{{ $initials }}</span>@endif</button>
+                    <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu for {{ $portalName }}" class="flex items-center gap-3 rounded-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                        <span class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="40" height="40" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="">@else<span class="grid h-full place-items-center text-sm font-bold">{{ $initials }}</span>@endif</span>
+                        <span class="hidden max-w-48 text-left sm:block"><span class="block truncate text-sm font-semibold text-slate-800">{{ $portalName }}</span><span class="block text-xs text-slate-500">Instructor</span></span>
+                        <x-heroicon-o-chevron-down class="hidden h-4 w-4 shrink-0 text-slate-400 sm:block" aria-hidden="true" />
+                    </button>
                     <div x-show="userMenuOpen" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200" aria-label="Account menu">
                         <a href="{{ route('my-profile.edit') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-user-circle class="h-5 w-5" /> Profile</a>
                         <a href="{{ route('instructor.settings') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-cog-6-tooth class="h-5 w-5" /> Settings</a>

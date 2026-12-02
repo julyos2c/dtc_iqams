@@ -2,7 +2,6 @@
     $portalUser = Auth::user();
     $portalStaff = $portalUser->nonTeachingStaff;
     $portalName = $portalStaff?->fullName() ?? $portalUser->name;
-    $portalGreeting = now()->hour < 12 ? 'Good morning' : (now()->hour < 18 ? 'Good afternoon' : 'Good evening');
     $initials = collect(explode(' ', $portalName))->filter()->take(2)->map(fn ($part) => strtoupper(substr($part, 0, 1)))->implode('');
     $nav = [
         ['route' => 'staff.dashboard', 'label' => 'Dashboard', 'icon' => 'M4 5a2 2 0 012-2h3a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm9 0a2 2 0 012-2h3a2 2 0 012 2v7a2 2 0 01-2 2h-3a2 2 0 01-2-2V5zM4 16a2 2 0 012-2h3a2 2 0 012 2v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3zm9 1a2 2 0 012-2h3a2 2 0 012 2v2a2 2 0 01-2 2h-3a2 2 0 01-2-2v-2z'],
@@ -24,7 +23,7 @@
         <div x-show="sidebarOpen" x-cloak @click="sidebarOpen=false" class="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"></div>
         <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'" class="fixed inset-y-0 left-0 z-50 flex h-screen w-[218px] flex-col bg-[#10294b] text-white shadow-2xl transition-transform lg:translate-x-0">
             <div class="flex h-[92px] items-center gap-3 px-5">
-                <div class="grid h-11 w-11 place-items-center rounded-full border-2 border-sky-300 bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/40">I</div>
+                <x-application-logo class="h-8 w-8 shrink-0 text-indigo-600" />
                 <div><p class="text-[26px] font-extrabold leading-none tracking-tight">IQAMS</p><p class="mt-1 text-xs font-medium text-blue-100">Staff Portal</p></div>
                 <button type="button" @click="sidebarOpen=false" class="ml-auto text-2xl lg:hidden" aria-label="Close navigation">&times;</button>
             </div>
@@ -50,16 +49,18 @@
         </aside>
 
         <div class="min-w-0 flex-1 lg:ml-[218px]">
-            <header class="sticky top-0 z-30 flex min-h-[76px] items-center gap-3 border-b border-slate-100 bg-white px-4 sm:min-h-[92px] sm:gap-5 sm:px-7 lg:px-8">
+            <header class="sticky top-0 z-30 flex min-h-[76px] items-center gap-3 border-b border-slate-200 bg-white px-4 sm:min-h-[92px] sm:gap-5 sm:px-7 lg:px-8">
                 <button type="button" @click="sidebarOpen=true" class="shrink-0 rounded-xl border border-slate-200 bg-white p-2.5 text-[#15355e] shadow-sm transition hover:bg-slate-50 lg:hidden" aria-label="Open navigation"><x-heroicon-o-bars-3 class="h-5 w-5" /></button>
-                <div class="min-w-0"><h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl">{{ $title === 'Dashboard' ? $portalGreeting.', '.$portalName.'!' : $title }}</h1><p class="mt-1 text-xs text-slate-500 sm:text-sm">Non-Teaching Personnel <span class="mx-2">•</span> {{ $portalStaff?->officeUnit?->name ?? 'Office/unit not assigned' }}</p></div>
+                <div class="min-w-0"><h1 class="truncate text-lg font-extrabold text-slate-950 sm:text-xl">{{ $title }}</h1><p class="mt-1 text-xs text-slate-500 sm:text-sm">{{ $title === 'Dashboard' ? 'Overview of your attendance and class schedule' : 'Non-Teaching Personnel • '.($portalStaff?->officeUnit?->name ?? 'Office/unit not assigned') }}</p></div>
                 <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
-                    <div class="hidden rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-[#17345c] xl:block">
-                        <p class="flex items-center gap-2 font-semibold"><x-heroicon-o-calendar-days class="h-4 w-4 text-blue-600" />{{ now()->format('D, M j, Y') }}</p>
-                    </div>
                     <x-leave-notification-bell />
+                    <span class="hidden h-10 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
                     <div class="relative" @click.outside="userMenuOpen = false">
-                        <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu" class="h-12 w-12 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="48" height="48" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="{{ $portalName }}">@else<span class="grid h-full place-items-center font-bold">{{ $initials }}</span>@endif</button>
+                        <button type="button" @click="userMenuOpen = !userMenuOpen" :aria-expanded="userMenuOpen.toString()" aria-haspopup="true" aria-label="Open account menu for {{ $portalName }}" class="flex items-center gap-3 rounded-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+                            <span class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-blue-100 text-blue-800 ring-1 ring-slate-200">@if($portalUser->avatar_thumbnail_url)<img loading="lazy" width="40" height="40" src="{{ $portalUser->avatar_thumbnail_url }}" class="h-full w-full object-cover" alt="">@else<span class="grid h-full place-items-center text-sm font-bold">{{ $initials }}</span>@endif</span>
+                            <span class="hidden max-w-48 text-left sm:block"><span class="block truncate text-sm font-semibold text-slate-800">{{ $portalName }}</span><span class="block text-xs text-slate-500">Staff</span></span>
+                            <x-heroicon-o-chevron-down class="hidden h-4 w-4 shrink-0 text-slate-400 sm:block" aria-hidden="true" />
+                        </button>
                         <div x-show="userMenuOpen" x-cloak x-transition class="absolute right-0 z-50 mt-2 w-48 rounded-xl bg-white py-1 shadow-lg ring-1 ring-slate-200" aria-label="Account menu">
                             <a href="{{ route('staff.profile.edit') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-user-circle class="h-5 w-5" /> Profile</a>
                             <a href="{{ route('staff.settings') }}" class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50"><x-heroicon-o-cog-6-tooth class="h-5 w-5" /> Settings</a>
